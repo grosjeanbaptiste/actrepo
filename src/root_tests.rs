@@ -32,3 +32,17 @@ fn a_missing_home_is_named_in_the_error() {
     }
     assert!(expand("/abs", None).is_ok(), "no HOME needed without a tilde");
 }
+
+#[test]
+fn names_starting_with_act_default_to_the_openacte_folder() {
+    for names in [&["actkit"][..], &["Actit"], &["act", "actx"], &["ACTNAME"]] {
+        assert_eq!(default_for(names), "~/Source/Acteble/openacte", "{names:?}");
+    }
+}
+
+#[test]
+fn any_other_name_defaults_to_source() {
+    for names in [&["baba"][..], &["biorcrux"], &["act", "other"], &["xact"], &[]] {
+        assert_eq!(default_for(names), "~/Source", "{names:?}");
+    }
+}
