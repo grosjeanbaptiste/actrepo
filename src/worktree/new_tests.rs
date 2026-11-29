@@ -121,3 +121,10 @@ fn a_folder_that_is_not_a_repository_is_an_error() {
     let e = bad(create(&Process, d.path(), "feat/z", "main")).to_string();
     assert!(e.contains("git"), "{e}");
 }
+
+#[test]
+fn the_main_checkout_stays_clean_with_a_worktree_inside_it() {
+    let (_d, work) = world();
+    ok(create(&Process, &work, "feat/x", "main"));
+    assert_eq!(git(&work, &["status", "--porcelain"]), "");
+}
