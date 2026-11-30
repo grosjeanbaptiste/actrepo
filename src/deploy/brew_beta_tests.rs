@@ -39,7 +39,31 @@ fn the_beta_cask_says_it_is_a_beta() {
 fn the_rest_of_the_cask_is_untouched() {
     let beta = beta_cask(STABLE).unwrap_or_else(|e| panic!("{e}"));
     assert!(beta.contains("  version \"0.0.0\"\n"));
-    assert!(beta.ends_with("  app \"Acteble.app\"\nend\n"));
+    assert!(beta.ends_with("end\n"));
+}
+
+// TDD (2026-11-30): the beta is told apart where the person sees it — installed as
+// `Acteble Beta.app`, named `Acteble Beta` — not only by its cask token. Red before: the
+// `app` and `name` lines were copied unchanged from the stable cask.
+
+#[test]
+fn the_beta_app_is_installed_under_a_beta_name() {
+    let beta = beta_cask(STABLE).unwrap_or_else(|e| panic!("{e}"));
+    assert!(beta.contains("  app \"Acteble.app\", target: \"Acteble Beta.app\"\n"));
+}
+
+#[test]
+fn the_beta_cask_name_says_beta() {
+    let stable = "cask \"acteble\" do\n  name \"Acteble\"\n  app \"Acteble.app\"\nend\n";
+    let beta = beta_cask(stable).unwrap_or_else(|e| panic!("{e}"));
+    assert!(beta.contains("  name \"Acteble Beta\"\n"));
+}
+
+#[test]
+fn an_app_line_with_options_is_left_as_it_is() {
+    let stable = "cask \"acteble\" do\n  app \"Acteble.app\", target: \"X.app\"\nend\n";
+    let beta = beta_cask(stable).unwrap_or_else(|e| panic!("{e}"));
+    assert!(beta.contains("  app \"Acteble.app\", target: \"X.app\"\n"));
 }
 
 #[test]
