@@ -23,12 +23,15 @@ struct Fake {
     stat: &'static str,
     commit: &'static str,
     fail: Option<&'static str>,
+    /// `git remote get-url <name>` answers, empty when the remote is absent.
+    origin: &'static str,
+    upstream: &'static str,
     forge: FakeForge,
 }
 
 impl Fake {
     fn new() -> Self {
-        Self { calls: RefCell::new(vec![]), branch: "feature", remotes: "origin/main\norigin/feature\n", stat: " a | 1 +\n", commit: "Last commit\n\nbody", fail: None, forge: FakeForge::pr("x", Mergeable::Mergeable) }
+        Self { calls: RefCell::new(vec![]), branch: "feature", remotes: "origin/main\norigin/feature\n", stat: " a | 1 +\n", commit: "Last commit\n\nbody", fail: None, origin: "git@github.com:o/r.git\n", upstream: "", forge: FakeForge::pr("x", Mergeable::Mergeable) }
     }
     fn log(&self) -> Vec<String> {
         self.calls.borrow().clone()
@@ -50,6 +53,8 @@ impl Exec for Fake {
             ["branch", "-r", ..] => self.remotes.to_string(),
             ["diff", "--stat", ..] => self.stat.to_string(),
             ["log", "-1", ..] => self.commit.to_string(),
+            ["remote", "get-url", "origin"] => self.origin.to_string(),
+            ["remote", "get-url", "upstream"] => self.upstream.to_string(),
             _ => String::new(),
         })
     }
@@ -196,4 +201,26 @@ fn a_failing_branch_lookup_fails() {
     f.fail = Some("git branch --show-current");
     let (r, _) = go(flags("main", "T", "B"), &f, "");
     assert!(r.is_err());
+}
+
+// A clone made by `gh repo fork --clone` pushes to the fork (`origin`) and opens its PR on the
+// repository it forked (`upstream`): the head must then name the fork's owner, or the platform
+// looks for the branch in the upstream repository and finds none.
+// Red before: the head was always the bare branch name.
+#[test]
+fn a_fork_clone_names_its_owner_in_the_head() {
+    for origin in ["git@github.com:me/r.git\n", "https://github.com/me/r.git\n", "https://github.com/me/r\n"] {
+        let f = Fake { origin, upstream: "git@github.com:them/r.git\n", ..Fake::new() };
+        let (r, _) = go(flags("main", "T", "B"), &f, "");
+        assert!(r.is_ok(), "{r:?}");
+        assert_eq!(f.created().as_deref(), Some("create --base main --head me:feature --title T --body B"), "{origin}");
+    }
+}
+
+#[test]
+fn without_an_upstream_remote_the_head_is_the_bare_branch() {
+    let f = Fake::new();
+    let (r, _) = go(flags("main", "T", "B"), &f, "");
+    assert!(r.is_ok(), "{r:?}");
+    assert_eq!(f.created().as_deref(), Some("create --base main --head feature --title T --body B"));
 }
