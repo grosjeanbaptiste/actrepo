@@ -155,8 +155,12 @@ fn a_beta_without_a_dmg_builds_it_then_publishes_it() {
             ("xcodebuild".into(), "-exportArchive".into(), export.join("export/Acteble.app")),
             ("ditto".into(), "-c".into(), export.join("export/Acteble.zip")),
             ("hdiutil".into(), "create".into(), export.join("Acteble-1.2.3-beta.42.dmg")),
+            ("hdiutil".into(), "attach".into(), export.join("Acteble-1.2.3-beta.42.mount/Acteble.app/Contents/Info.plist")),
         ],
-        captures: vec![("shasum".into(), "-a".into(), Some("cafe  x".into()))],
+        captures: vec![
+            ("shasum".into(), "-a".into(), Some("cafe  x".into())),
+            ("plutil".into(), "-extract".into(), Some("acteble".into())),
+        ],
         ..Fake::default()
     };
     let key_s = key.display().to_string();
@@ -164,6 +168,7 @@ fn a_beta_without_a_dmg_builds_it_then_publishes_it() {
     let (r, t) = bare(root, Env::Test, &vars, tool);
     assert!(r.is_ok(), "{}", message(&r));
     let progs: Vec<String> = t.runs().iter().map(|r| r.prog.clone()).collect();
-    assert_eq!(progs, ["flutter", "xcodebuild", "xcodebuild", "ditto", "xcrun", "xcrun", "spctl", "xcrun", "ditto", "hdiutil", "/py", "git", "git"]);
-    assert!(t.lines()[10].contains("--version 1.2.3-beta.42 --app-url https://github.com/acteble/homebrew-acteble/releases/download/v1.2.3-beta.42/Acteble-1.2.3-beta.42.dmg"), "{}", t.lines()[10]);
+    // The dmg built is launch-tested (mount, launch, detach) before it is released.
+    assert_eq!(progs, ["flutter", "xcodebuild", "xcodebuild", "ditto", "xcrun", "xcrun", "spctl", "xcrun", "ditto", "hdiutil", "hdiutil", "perl", "hdiutil", "/py", "git", "git"]);
+    assert!(t.lines()[13].contains("--version 1.2.3-beta.42 --app-url https://github.com/acteble/homebrew-acteble/releases/download/v1.2.3-beta.42/Acteble-1.2.3-beta.42.dmg"), "{}", t.lines()[13]);
 }

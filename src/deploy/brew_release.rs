@@ -4,6 +4,7 @@
 use super::brew::bump;
 use super::brew_beta::{asset_name, tag};
 use super::brew_channel::Channel;
+use super::brew_smoke::launch_test;
 use super::brew_steps::{base_version, build_number, ensure_beta_cask, git, path_var, stage};
 use super::ctx::Ctx;
 use super::macos_pipeline;
@@ -44,6 +45,8 @@ fn publish_dmg(c: &mut Ctx, dmg: &Path) -> Result<()> {
     if channel == Channel::Beta {
         ensure_beta_cask(&tap.join("Casks"), &app.to_lowercase())?;
     }
+    // No release of an app that cannot start: launch-tested once the cheap checks have passed.
+    launch_test(c, dmg)?;
     let staged = stage(dmg, &asset, &tag)?;
     let release = NewRelease {
         slug: repo.clone(),

@@ -6,6 +6,7 @@ pub mod brew_beta_formula;
 pub mod brew_channel;
 pub mod brew_linux;
 pub mod brew_release;
+pub mod brew_smoke;
 pub mod brew_steps;
 pub mod command;
 pub mod ctx;
