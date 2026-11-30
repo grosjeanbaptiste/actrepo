@@ -42,10 +42,27 @@ fn beta_line(line: &str, name: &str) -> String {
     if cask_name(line).is_some() {
         return format!("cask \"{name}@beta\" do\n  conflicts_with cask: \"{name}\"");
     }
-    match line.trim_start().strip_prefix("desc \"") {
-        Some(d) if d.ends_with('"') => format!("  desc \"{} (beta)\"", &d[..d.len() - 1]),
-        _ => line.to_string(),
+    let trimmed = line.trim_start();
+    if let Some(d) = plain_quoted(trimmed, "desc") {
+        return format!("  desc \"{d} (beta)\"");
     }
+    if let Some(n) = plain_quoted(trimmed, "name") {
+        return format!("  name \"{n} Beta\"");
+    }
+    // The beta is told apart where the person sees it: installed as `<App> Beta.app`.
+    if let Some(stem) = plain_quoted(trimmed, "app").and_then(|a| a.strip_suffix(".app")) {
+        return format!("  app \"{stem}.app\", target: \"{stem} Beta.app\"");
+    }
+    line.to_string()
+}
+
+/// The `<value>` of a `<key> "<value>"` line, only when nothing follows the closing quote.
+fn plain_quoted<'a>(line: &'a str, key: &str) -> Option<&'a str> {
+    let value = line
+        .strip_prefix(key)?
+        .strip_prefix(" \"")?
+        .strip_suffix('"')?;
+    (!value.contains('"')).then_some(value)
 }
 
 #[cfg(test)]
