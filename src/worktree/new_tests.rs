@@ -128,3 +128,48 @@ fn the_main_checkout_stays_clean_with_a_worktree_inside_it() {
     ok(create(&Process, &work, "feat/x", "main"));
     assert_eq!(git(&work, &["status", "--porcelain"]), "");
 }
+
+/// Like git-crypt, the smudge filter reads its key under `git rev-parse --git-dir`, which in a
+/// linked worktree is `<common>/worktrees/<name>`, not the shared folder that holds the key.
+fn crypt_world() -> (tempfile::TempDir, PathBuf) {
+    let (d, work) = world();
+    let smudge = "sh -c 'test -f \"$(git rev-parse --git-dir)/git-crypt/keys/default\" && cat'";
+    git(&work, &["config", "filter.crypt.smudge", smudge]);
+    git(&work, &["config", "filter.crypt.clean", "cat"]);
+    git(&work, &["config", "filter.crypt.required", "true"]);
+    ok(fs::write(work.join(".gitattributes"), "secret filter=crypt\n"));
+    ok(fs::write(work.join("secret"), "s"));
+    git(&work, &["add", "-A"]);
+    git(&work, &["commit", "-q", "-m", "secret"]);
+    git(&work, &["push", "-q", "origin", "main"]);
+    let keys = work.join(".git/git-crypt/keys");
+    ok(fs::create_dir_all(&keys));
+    ok(fs::write(keys.join("default"), "k"));
+    (d, work)
+}
+
+#[test]
+fn a_git_crypt_repository_gets_a_worktree_with_its_files_decrypted() {
+    let (_d, work) = crypt_world();
+    let path = ok(create(&Process, &work, "feat/x", "main"));
+    assert_eq!(ok(fs::read_to_string(path.join("secret"))), "s");
+    assert_eq!(ok(fs::read_to_string(path.join("one"))), "one");
+    assert_eq!(git(&path, &["status", "--porcelain"]), "");
+}
+
+#[test]
+fn the_worktree_reads_the_one_shared_git_crypt_key() {
+    let (_d, work) = crypt_world();
+    let path = ok(create(&Process, &work, "feat/x", "main"));
+    let own = PathBuf::from(git(&path, &["rev-parse", "--path-format=absolute", "--git-dir"]));
+    let linked = ok(fs::canonicalize(own.join("git-crypt")));
+    assert_eq!(linked, ok(fs::canonicalize(work.join(".git/git-crypt"))));
+}
+
+#[test]
+fn a_repository_without_git_crypt_gets_no_key_link() {
+    let (_d, work) = world();
+    let path = ok(create(&Process, &work, "feat/x", "main"));
+    let own = PathBuf::from(git(&path, &["rev-parse", "--path-format=absolute", "--git-dir"]));
+    assert!(fs::symlink_metadata(own.join("git-crypt")).is_err());
+}
