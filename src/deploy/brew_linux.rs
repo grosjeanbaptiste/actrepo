@@ -5,7 +5,8 @@ use super::brew_beta::tag;
 use super::brew_beta_formula::bump_formula;
 use super::brew_channel::Channel;
 use super::brew_steps::{
-    attach_to_beta, base_version, build_number, ensure_beta_formula, git, path_var, stage,
+    attach_to_beta, base_version, build_number, ensure_beta_formula, git, path_var, prune_betas,
+    stage,
 };
 use super::ctx::Ctx;
 use super::macos_dmg::sha256;
@@ -56,7 +57,7 @@ pub fn publish(c: &mut Ctx) -> Result<()> {
     if c.vars.var("BREW_PUSH").is_some() {
         git(c, &tap, &["push"])?;
     }
-    Ok(())
+    prune_betas(c, &repo)
 }
 
 #[cfg(test)]

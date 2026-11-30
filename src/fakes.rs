@@ -2,7 +2,7 @@
 use crate::pipeline::Scaffold;
 use actautoma::forge::{
     CiRun, Error as ForgeError, Forge, Mergeable, NewPullRequest, NewRelease, NewRepo, OpenPr,
-    PullRequest, Repo,
+    PullRequest, Release, Repo,
 };
 use actautoma::pulls::{PrFilter, PrState, PrSummary, Pulls};
 use actit::contains::Listing;
@@ -119,12 +119,20 @@ pub struct FakeForge {
     state: PrState,
     /// What `release_exists` answers.
     released: bool,
+    /// What `releases` answers.
+    releases: Vec<Release>,
     /// The operation that fails: `view`, `poll` (any view after the first), `merge`, `create`,
     /// `view_repo`, `set_default_branch`, `create_repo`, `available`, `open_prs`, `last_run`.
     fail: Option<&'static str>,
 }
 
 impl FakeForge {
+    /// The releases `releases` lists.
+    pub fn with_releases(mut self, releases: Vec<Release>) -> Self {
+        self.releases = releases;
+        self
+    }
+
     /// A release already exists for every tag asked about.
     pub fn with_release(mut self) -> Self {
         self.released = true;
@@ -157,6 +165,7 @@ impl FakeForge {
             listed: vec![],
             state: PrState::Open,
             released: false,
+            releases: vec![],
             fail: None,
         }
     }
@@ -241,6 +250,19 @@ impl Forge for FakeForge {
             file.display()
         ));
         Ok(())
+    }
+
+    fn releases(&self, slug: &str) -> Result<Vec<Release>, ForgeError> {
+        self.calls.borrow_mut().push(format!("releases {slug}"));
+        self.check("releases")?;
+        Ok(self.releases.clone())
+    }
+
+    fn delete_release(&self, slug: &str, tag: &str) -> Result<(), ForgeError> {
+        self.calls
+            .borrow_mut()
+            .push(format!("delete_release {slug} {tag}"));
+        self.check("delete_release")
     }
 
     fn view_pr(&self, number: Option<u64>) -> Result<PullRequest, ForgeError> {

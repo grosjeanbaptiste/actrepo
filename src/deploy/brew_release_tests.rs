@@ -91,8 +91,10 @@ fn a_beta_is_a_prerelease_then_a_bump_then_a_commit() {
     let (r, t, f) = go_forge(&c, &[], fake(), forge());
     assert!(r.is_ok(), "{}", message(&r));
     let rel = f.calls.borrow().clone();
-    assert_eq!(rel.len(), 1, "{rel:?}");
+    assert_eq!(rel.len(), 2, "{rel:?}");
     assert!(rel[0].starts_with("create_release acteble/homebrew-acteble v1.2.3-beta.42 prerelease "));
+    // No other beta listed: nothing to delete.
+    assert_eq!(rel[1], "releases acteble/homebrew-acteble");
     assert!(rel[0].ends_with("Acteble-1.2.3-beta.42.dmg"));
     let l = release_lines(&t);
     assert_eq!(l.len(), 3, "{l:?}");
@@ -305,4 +307,31 @@ fn a_stable_release_is_launch_tested_too() {
     let c = case(true);
     let (_, t, _) = go_env(Env::Prod, &c, &[], Fake::default(), forge());
     assert!(t.runs().iter().any(|r| r.prog == "perl"), "{:?}", t.lines());
+}
+
+fn beta(tag: &str, assets: &[&str]) -> actautoma::forge::Release {
+    actautoma::forge::Release { tag: tag.into(), prerelease: true, assets: assets.iter().map(|a| a.to_string()).collect() }
+}
+
+#[test]
+fn a_beta_deletes_the_older_betas_it_makes_stale_once_the_tap_is_committed() {
+    let c = case(true);
+    let listed = vec![
+        beta("v1.2.3-beta.42", &["Acteble-1.2.3-beta.42.dmg"]),
+        beta("v1.2.3-beta.41", &["Acteble-1.2.3-beta.41.dmg"]),
+        beta("v1.2.3-beta.40", &["Acteble-1.2.3-beta.40.msix"]),
+    ];
+    let (r, _, f) = go_forge(&c, &[], fake(), forge().with_releases(listed));
+    assert!(r.is_ok(), "{}", message(&r));
+    let rel = f.calls.borrow().clone();
+    assert_eq!(rel[1..], ["releases acteble/homebrew-acteble", "delete_release acteble/homebrew-acteble v1.2.3-beta.41"]);
+}
+
+#[test]
+fn a_stable_release_deletes_no_beta() {
+    let c = case(true);
+    let listed = vec![beta("v1.2.3-beta.41", &["Acteble-1.2.3-beta.41.dmg"])];
+    let (r, _, f) = go_env(Env::Prod, &c, &[], fake(), forge().with_releases(listed));
+    assert!(r.is_ok(), "{}", message(&r));
+    assert!(f.calls.borrow().iter().all(|l| !l.starts_with("releases") && !l.starts_with("delete_release")), "{:?}", f.calls.borrow());
 }
