@@ -17,6 +17,20 @@ pub fn expand(root: &str, home: Option<String>) -> Result<PathBuf> {
     Ok(PathBuf::from(home).join(rest.trim_start_matches('/')))
 }
 
+/// Where a repository goes when `--root` is not given: the owner's rule is that every `act*`
+/// repository lives in `~/Source/Acteble/openacte`. It applies only when every name starts with `act`.
+pub fn default_for(names: &[&str]) -> &'static str {
+    let all_act = !names.is_empty()
+        && names
+            .iter()
+            .all(|n| n.get(..3).is_some_and(|p| p.eq_ignore_ascii_case("act")));
+    if all_act {
+        "~/Source/Acteble/openacte"
+    } else {
+        "~/Source"
+    }
+}
+
 #[cfg(test)]
 mod tests {
     include!("root_tests.rs");
