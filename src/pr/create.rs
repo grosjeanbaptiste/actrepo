@@ -91,6 +91,33 @@ fn body(opts: &Opts, input: &mut impl BufRead, out: &mut impl Write) -> Result<S
     Ok(text)
 }
 
+/// The PR head: `<owner>:<branch>` in a fork clone (an `upstream` remote beside `origin`), whose PR
+/// opens on the forked repository; the bare branch otherwise.
+fn head_ref(probe: &impl Exec, dir: &Path, branch: &str) -> String {
+    let url = |name: &str| {
+        probe
+            .run("git", &["remote", "get-url", name], Some(dir))
+            .map(|u| u.trim().to_string())
+            .unwrap_or_default()
+    };
+    if url("upstream").is_empty() {
+        return branch.to_string();
+    }
+    match owner(&url("origin")) {
+        Some(o) => format!("{o}:{branch}"),
+        None => branch.to_string(),
+    }
+}
+
+/// `me` in `git@github.com:me/r.git` or `https://github.com/me/r(.git)`.
+fn owner(url: &str) -> Option<&str> {
+    let path = url
+        .split_once("://")
+        .map(|(_, rest)| rest.split_once('/').map_or("", |(_, p)| p))
+        .or_else(|| url.split_once(':').map(|(_, p)| p))?;
+    path.split('/').next().filter(|o| !o.is_empty())
+}
+
 pub fn run(
     opts: &Opts,
     probe: &impl Exec,
@@ -121,7 +148,7 @@ pub fn run(
     writeln!(out, "\nCreating pull request...")?;
     let url = forge.create_pr(&NewPullRequest {
         base,
-        head: head.to_string(),
+        head: head_ref(probe, dir, head),
         title,
         body,
     })?;
