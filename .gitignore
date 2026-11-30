@@ -1,2 +1,5 @@
 /target
 mutants.out*/
+
+# graphify knowledge graph: local only, never committed
+/graphify-out/
