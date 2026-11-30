@@ -73,9 +73,9 @@ When 3 branches are ahead and 3 are behind (across repositories and worktrees), 
 
 `actrepo apply` skips an existing file, so a shared ignore rule never reaches a repository that already has a `.gitignore`. One source (`project-templates/common/.gitignore` in dotfiles) holds the shared rules; `actrepo apply` writes them as a block between `# >>> actrepo managed` and `# <<< actrepo managed`, replaces only that block, keeps the local lines, and `actrepo check` reports a block that differs from the source.
 
-- First rules in the source: cargo-mutants output, and `/graphify-out/*` with `!/graphify-out/GRAPH_REPORT.md` (only the report is versioned).
+- First rules in the source: cargo-mutants output, and `/graphify-out/` (nothing of it is versioned; owner, 2026-11-30).
 - Tests first: no file (created with the block), file without the block (block appended, local lines kept), stale block (replaced, local lines kept), two blocks or an unclosed marker (error, file untouched), `check` drift, `--dry-run` writes nothing. `cargo mutants` with 0 missed.
-- Migration: each repository with tracked `graph.json` and the other generated graphify files drops them from the index (`git rm --cached`) in its own pull request.
+- Migration: each repository with a tracked `graphify-out/` drops it from the index (`git rm --cached`) in its own pull request.
 
 ### Order
 
