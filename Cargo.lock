@@ -5,7 +5,7 @@ version = 4
 [[package]]
 name = "actautoma"
 version = "0.1.0"
-source = "git+https://github.com/grosjeanbaptiste/actautoma?rev=844e575b277f47645cca64ac6765e9390f09b829#844e575b277f47645cca64ac6765e9390f09b829"
+source = "git+https://github.com/grosjeanbaptiste/actautoma?rev=acfea27c57b25ad9a3fae734bd139001d6920ba1#acfea27c57b25ad9a3fae734bd139001d6920ba1"
 dependencies = [
  "actpath",
  "serde_json",
@@ -22,7 +22,7 @@ dependencies = [
 [[package]]
 name = "actit"
 version = "0.1.0"
-source = "git+ssh://git@github.com/grosjeanbaptiste/Actit.git?rev=2bc2d01cf6cea06a43fb2f6f55bf55862f71d14f#2bc2d01cf6cea06a43fb2f6f55bf55862f71d14f"
+source = "git+ssh://git@github.com/grosjeanbaptiste/Actit.git?rev=50358b35353ddffc5412312099b112c9728cba6d#50358b35353ddffc5412312099b112c9728cba6d"
 dependencies = [
  "actautoma",
  "serde",
