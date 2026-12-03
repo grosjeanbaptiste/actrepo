@@ -37,7 +37,8 @@ pub fn first(root: &Path, segments: &[&str]) -> Option<PathBuf> {
 pub fn artifact(target: Target, root: &Path) -> Option<PathBuf> {
     let segments: &[&str] = match target {
         Target::Ios => &["build", "ios", "ipa", "*.ipa"],
-        Target::Android => &["build", "app", "outputs", "bundle", "release", "*.aab"],
+        // `release`, or `<flavor>Release` for a flavored app
+        Target::Android => &["build", "app", "outputs", "bundle", "*", "*.aab"],
         Target::Mas => &["build", "macos", "pkg", "*.pkg"],
         Target::Homebrew => &["build", "macos", "Build", "Products", "Release", "*.app"],
         Target::Windows => &["build", "windows", "*", "runner", "Release"],

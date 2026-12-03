@@ -45,10 +45,11 @@ fn prod_uploads_to_production_with_the_package_and_account_in_the_environment() 
 }
 
 #[test]
-fn test_uploads_to_the_internal_track() {
+fn test_uploads_a_draft_to_the_internal_track_that_nobody_receives_yet() {
     let f = fx(true, true);
     let (_, t) = go(&f, Env::Test, &[], Fake::default());
-    assert_eq!(t.runs()[0].args.last().map(String::as_str), Some("internal"));
+    let args = &t.runs()[0].args;
+    assert_eq!(args[args.len() - 4..], ["--track", "internal", "--release-status", "draft"]);
 }
 
 #[test]
