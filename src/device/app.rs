@@ -11,6 +11,8 @@ pub enum Verb {
     Install,
     /// Every generator of the app, then stop: no device, no build.
     Gen,
+    /// Store builds and uploads, per environment (`deploy` is the same word).
+    Publish,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -23,6 +25,10 @@ pub struct AppRequest {
     pub mode: Mode,
     /// The codegen set (`--regen[=SET]`, `--no-regen`); the manifest's default when absent.
     pub codegen: Option<String>,
+    /// The environments and platforms of a publish, in the order typed.
+    pub publish: Vec<String>,
+    /// Publish without asking first.
+    pub yes: bool,
 }
 
 impl AppRequest {
@@ -54,14 +60,17 @@ pub fn parse(args: &[String]) -> Result<AppRequest> {
         "run" => Verb::Run,
         "install" => Verb::Install,
         "gen" => Verb::Gen,
+        "publish" | "deploy" => Verb::Publish,
         other => bail!("unknown command `{repo} {app} {other}`; {USAGE}"),
     };
     let mut mode = None;
     let mut codegen = None;
     let mut device: Option<String> = None;
+    let mut publish = vec![];
+    let mut yes = false;
     for word in rest {
         let mut set_device = |d: &str| {
-            if verb == Verb::Gen || device.is_some() {
+            if matches!(verb, Verb::Gen | Verb::Publish) || device.is_some() {
                 bail!("unexpected `{word}`: {USAGE}");
             }
             device = Some(d.into());
@@ -73,8 +82,10 @@ pub fn parse(args: &[String]) -> Result<AppRequest> {
             "--regen" => codegen = Some("full".into()),
             "--no-regen" => codegen = Some("off".into()),
             w if w.starts_with("--regen=") => codegen = Some(w["--regen=".len()..].into()),
+            "--yes" if verb == Verb::Publish => yes = true,
             w if w.starts_with("--device=") => set_device(&w["--device=".len()..])?,
             w if w.starts_with('-') => bail!("unknown option {w}; {USAGE}"),
+            w if verb == Verb::Publish => publish.push(w.to_owned()),
             w => set_device(w)?,
         }
     }
@@ -93,6 +104,8 @@ pub fn parse(args: &[String]) -> Result<AppRequest> {
         device: device.filter(|d| d != "all"),
         mode: mode.unwrap_or(default_mode),
         codegen,
+        publish,
+        yes,
     })
 }
 
@@ -120,6 +133,8 @@ mod tests {
                 device: Some("gibs_pro".into()),
                 mode: Mode::Debug,
                 codegen: None,
+                publish: vec![],
+                yes: false,
             }
         );
         let r = req("melos_apps acteble install gibs_mini");
@@ -167,6 +182,32 @@ mod tests {
             req("r a gen --regen=slang").codegen.as_deref(),
             Some("slang")
         );
+    }
+
+    #[test]
+    fn publish_keeps_its_environments_and_platforms_in_order() {
+        let r = req("melos_apps acteble publish test ios prod homebrew");
+        assert_eq!(
+            (r.verb, r.mode, r.device),
+            (Verb::Publish, Mode::Release, None)
+        );
+        assert_eq!(r.publish, ["test", "ios", "prod", "homebrew"]);
+        assert!(!r.yes);
+    }
+
+    #[test]
+    fn deploy_is_publish_and_yes_skips_the_question() {
+        let r = req("r a deploy prod --yes");
+        assert_eq!(
+            (r.verb, r.publish.as_slice(), r.yes),
+            (Verb::Publish, &["prod".to_string()][..], true)
+        );
+    }
+
+    #[test]
+    fn a_publish_has_no_device_and_the_others_no_yes() {
+        assert!(parse(&words("r a publish prod --device=x")).is_err());
+        assert!(parse(&words("r a install x --yes")).is_err());
     }
 
     #[test]
