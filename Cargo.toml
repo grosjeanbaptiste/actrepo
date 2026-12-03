@@ -9,7 +9,7 @@ description = "Manage git repositories: names from actname, scaffolding and stat
 actname = { git = "ssh://git@github.com/grosjeanbaptiste/Actname.git", rev = "dfc9f80b91b2e4df1c6bd3a077385df765cd43cf" }
 actit = { git = "ssh://git@github.com/grosjeanbaptiste/Actit.git", rev = "50358b35353ddffc5412312099b112c9728cba6d" }
 actautoma = { git = "https://github.com/grosjeanbaptiste/actautoma", rev = "acfea27c57b25ad9a3fae734bd139001d6920ba1" }
-actdevice = { git = "ssh://git@github.com/grosjeanbaptiste/actdevice.git", rev = "f1fc4e9" }
+actdevice = { git = "ssh://git@github.com/grosjeanbaptiste/actdevice.git", rev = "00984ee" }
 actmake = { git = "ssh://git@github.com/grosjeanbaptiste/actmake.git", rev = "52fd2db6029a8a28186c0a8f095e5c456427de81" }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }

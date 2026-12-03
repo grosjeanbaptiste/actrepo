@@ -13,8 +13,8 @@ dependencies = [
 
 [[package]]
 name = "actdevice"
-version = "0.8.0"
-source = "git+ssh://git@github.com/grosjeanbaptiste/actdevice.git?rev=f1fc4e9#f1fc4e9e7b1b48dde782441e1ca14766d89962cc"
+version = "0.9.0"
+source = "git+ssh://git@github.com/grosjeanbaptiste/actdevice.git?rev=00984ee#00984ee1a41e5f5c26509d8b6e5f9ab5983ccc10"
 dependencies = [
  "serde",
  "serde_json",
