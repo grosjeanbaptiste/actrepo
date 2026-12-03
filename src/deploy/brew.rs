@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 /// A beta with neither a built dmg nor a hosted artifact builds the dmg itself (export, notarize, dmg).
 pub fn builds_dmg(c: &Ctx) -> bool {
-    c.env == Env::Test && c.vars.var("BREW_DMG").is_none() && c.vars.var("BREW_APP_URL").is_none()
+    c.vars.var("BREW_DMG").is_none() && c.vars.var("BREW_APP_URL").is_none()
 }
 
 /// prod bumps the stable cask, test the `@beta` one; with `BREW_DMG`, prod publishes the stable release

@@ -102,6 +102,13 @@ pub fn run(
         .path
         .canonicalize()
         .with_context(|| format!("resolving {}", opts.path.display()))?;
+    // an app's manifest gives the values its deploys need; the environment wins
+    let world = native::Machine(vars);
+    let defaults = actdevice::manifest::load(&root, &world)
+        .map_err(|e| anyhow::anyhow!("{e}"))?
+        .map(|m| m.deploy_env)
+        .unwrap_or_default();
+    let vars = &vars.with_defaults(defaults);
     let mut c = Ctx {
         env: opts.env,
         root: &root,
