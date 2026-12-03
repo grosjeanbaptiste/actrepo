@@ -183,3 +183,14 @@ fn mobile_goes_on_after_a_failure_and_names_every_failed_target() {
     let o = go(&opts(d.path(), Choice::Mobile), "", Fake { failing: vec!["flutter".into()], ..Fake::default() });
     assert_eq!(msg(&o), "deploy: 6 of 6 target(s) failed (ios, android, mas, homebrew, windows, linux)");
 }
+
+#[test]
+fn a_web_app_with_a_manifest_is_built_before_it_is_deployed() {
+    let d = project();
+    ok(fs::write(d.path().join("actdevice.toml"), ""));
+    ok(fs::write(d.path().join("pubspec.yaml"), "name: a\nversion: 1.0.0+1\n"));
+    let mut p = opts(d.path(), Choice::One(Target::Web));
+    p.dry_run = true;
+    let o = go(&p, "", Fake::default());
+    assert!(o.out.starts_with("flutter build web --release"), "{}", o.out);
+}

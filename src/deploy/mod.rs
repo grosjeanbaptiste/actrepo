@@ -30,6 +30,7 @@ pub mod target;
 pub mod tool;
 pub mod vars;
 pub mod web;
+pub mod web_app;
 pub mod windows_beta;
 
 use actautoma::forge::Forge;
@@ -67,6 +68,10 @@ fn confirm(question: &str, input: &mut dyn BufRead, out: &mut dyn Write) -> Resu
 
 fn deploy_one(c: &mut Ctx, opts: &Opts, target: Target) -> Result<()> {
     match target {
+        // an app with a manifest is built here; any other site publishes what is already built
+        Target::Web if c.root.join(actdevice::manifest::FILE).is_file() => {
+            web_app::deploy(c, opts.project.as_deref(), opts.dry_run)
+        }
         Target::Web => web::deploy(
             c.env,
             c.root,

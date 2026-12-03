@@ -34,7 +34,7 @@ fn flutter_extra(target: Target, root: &Path) -> Vec<String> {
     vec![]
 }
 
-fn in_root(c: &Ctx, prog: &str, args: &[&str]) -> Result<()> {
+pub(super) fn in_root(c: &Ctx, prog: &str, args: &[&str]) -> Result<()> {
     let args: Vec<String> = args.iter().map(|a| a.to_string()).collect();
     c.tool
         .run(&Call {
@@ -46,7 +46,7 @@ fn in_root(c: &Ctx, prog: &str, args: &[&str]) -> Result<()> {
 }
 
 /// The machine as an app manifest reads it: the snapshotted variables and the files.
-struct Machine<'a>(&'a super::vars::Vars);
+pub(super) struct Machine<'a>(pub(super) &'a super::vars::Vars);
 
 impl World for Machine<'_> {
     fn var(&self, name: &str) -> Option<String> {
@@ -75,7 +75,7 @@ fn platform(target: Target) -> Platform {
 /// marketing version of `pubspec.yaml`, the commit count as build number (Play and App Store
 /// Connect refuse a number already used), and every define but the devices-only ones.
 /// Nothing for a project without one.
-fn store_args(c: &mut Ctx, target: Target) -> Result<Vec<String>> {
+pub(super) fn store_args(c: &mut Ctx, target: Target) -> Result<Vec<String>> {
     let world = Machine(c.vars);
     let Some(manifest) = load(c.root, &world).map_err(|e| anyhow!("{e}"))? else {
         return Ok(vec![]);
