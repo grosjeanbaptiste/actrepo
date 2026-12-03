@@ -30,7 +30,7 @@ pub fn command(args: &[String]) -> Result<()> {
         &dir,
         req.action,
         &device,
-        req.mode,
+        &req.mode.into(),
         &mut |w| eprintln!("warn: {w}"),
     )
     .map_err(|e| anyhow::anyhow!("{e}"))
