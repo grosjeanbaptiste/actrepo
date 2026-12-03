@@ -96,3 +96,20 @@ fn an_unreadable_version_is_named_before_anything_runs() {
     assert!(why(&r).contains("BREW_VERSION"), "{}", why(&r));
     assert!(t.runs().is_empty());
 }
+
+#[test]
+fn a_prod_dmg_carries_the_plain_version() {
+    let d = project();
+    let stable = d.path().join("build/macos/homebrew/Acteble-1.2.3.dmg");
+    let mut tool = building(d.path());
+    tool.on_run[2].2 = stable.clone();
+    let owned = vars(d.path());
+    let pairs: Vec<(&str, &str)> = owned.iter().map(|(k, v)| (*k, v.as_str())).collect();
+    let mut made = None;
+    let (r, _) = drive(Env::Prod, d.path(), &pairs, tool, |c| {
+        made = Some(dmg(c)?);
+        Ok(())
+    });
+    assert!(r.is_ok(), "{r:?}");
+    assert_eq!(made, Some(stable));
+}

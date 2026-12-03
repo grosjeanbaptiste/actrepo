@@ -101,7 +101,7 @@ fn all_plans_every_target_in_order_on_a_dry_run() {
     let o = go(&p, "", Fake::default());
     assert!(o.result.is_ok(), "{}", msg(&o));
     let starts: Vec<&str> = o.out.lines().map(|l| l.split(' ').next().unwrap_or_default()).collect();
-    assert_eq!(starts, ["wrangler", "flutter", "flutter", "macOS", "flutter", "flutter", "flutter"]);
+    assert_eq!(starts, ["wrangler", "flutter", "flutter", "macOS", "macOS", "flutter", "flutter"]);
     assert!(o.tool.runs().is_empty());
 }
 
@@ -113,7 +113,7 @@ fn all_goes_on_after_a_failure_reports_each_and_fails_at_the_end() {
     for t in ["web", "ios", "android", "mas", "homebrew", "windows", "linux"] {
         assert!(o.err.lines().any(|l| l.starts_with(&format!("deploy {t}: "))), "{t}: {}", o.err);
     }
-    assert_eq!(o.tool.runs().iter().filter(|r| r.prog == "flutter").count(), 4 + 1, "ios android homebrew windows linux built; mas never started");
+    assert_eq!(o.tool.runs().iter().filter(|r| r.prog == "flutter").count(), 4, "ios android windows linux built; mas and the homebrew dmg (no tap) never started");
 }
 
 #[test]
@@ -173,7 +173,7 @@ fn mobile_plans_phones_tablets_then_desktops_and_never_web() {
     let o = go(&p, "", Fake::default());
     assert!(o.result.is_ok(), "{}", msg(&o));
     let starts: Vec<&str> = o.out.lines().map(|l| l.split(' ').next().unwrap_or_default()).collect();
-    assert_eq!(starts, ["flutter", "flutter", "macOS", "flutter", "flutter", "flutter"]);
+    assert_eq!(starts, ["flutter", "flutter", "macOS", "macOS", "flutter", "flutter"]);
     assert!(o.tool.runs().is_empty());
 }
 
@@ -193,4 +193,38 @@ fn a_web_app_with_a_manifest_is_built_before_it_is_deployed() {
     p.dry_run = true;
     let o = go(&p, "", Fake::default());
     assert!(o.out.starts_with("flutter build web --release"), "{}", o.out);
+}
+
+fn go_with(o: &Opts, env: &[(&str, &str)], tool: Fake) -> Out {
+    let pairs = [&[("STORES_PYTHON", "/py"), ("STORES_SCRIPTS_DIR", "/s")][..], env].concat();
+    let vars = Vars::of(&pairs, &o.path.join("home"));
+    let (mut out, mut err) = (vec![], vec![]);
+    let result = run(o, &vars, &tool, &crate::deploy::fake::forge(), &mut "".as_bytes(), &mut out, &mut err);
+    Out { result, tool, out: String::from_utf8_lossy(&out).into_owned(), err: String::from_utf8_lossy(&err).into_owned() }
+}
+
+fn counted() -> Fake {
+    Fake { captures: vec![("git".into(), "rev-list".into(), Some("7".into()))], ..Fake::default() }
+}
+
+fn brew_app() -> tempfile::TempDir {
+    let d = project();
+    ok(fs::create_dir_all(d.path().join("stores/brew/Casks")));
+    ok(fs::write(d.path().join("pubspec.yaml"), "name: a\nversion: 1.0.0+1\n"));
+    ok(fs::write(d.path().join("actdevice.toml"), "[deploy.env]\nBREW_APP_URL = \"https://h/manifest.zip\"\n"));
+    d
+}
+
+#[test]
+fn the_manifest_gives_a_deploy_the_values_the_environment_does_not() {
+    let d = brew_app();
+    let o = go_with(&opts(d.path(), Choice::One(Target::Homebrew)), &[], counted());
+    assert!(o.tool.lines().last().is_some_and(|l| l.contains("--app-url https://h/manifest.zip")), "{:?} {}", o.tool.lines(), msg(&o));
+}
+
+#[test]
+fn the_environment_wins_over_the_manifest() {
+    let d = brew_app();
+    let o = go_with(&opts(d.path(), Choice::One(Target::Homebrew)), &[("BREW_APP_URL", "https://h/env.zip")], counted());
+    assert!(o.tool.lines().last().is_some_and(|l| l.contains("--app-url https://h/env.zip")), "{:?} {}", o.tool.lines(), msg(&o));
 }

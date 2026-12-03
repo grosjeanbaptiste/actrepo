@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 pub fn path_var(c: &Ctx, name: &str) -> Result<PathBuf> {
     c.vars
         .var(name)
-        .map(PathBuf::from)
+        .map(|p| c.root.join(p))
         .with_context(|| format!("set {name}."))
 }
 
@@ -114,4 +114,32 @@ pub fn base_version(c: &Ctx) -> Result<String> {
 #[cfg(test)]
 mod tests {
     include!("brew_steps_formula_tests.rs");
+}
+
+#[cfg(test)]
+mod path_tests {
+    use super::*;
+    use crate::deploy::fake::{Fake, drive};
+    use crate::deploy::target::Env;
+
+    fn of(value: &str) -> PathBuf {
+        let mut got = PathBuf::new();
+        let _ = drive(
+            Env::Prod,
+            Path::new("/app"),
+            &[("TAP", value)],
+            Fake::default(),
+            |c| {
+                got = path_var(c, "TAP")?;
+                Ok(())
+            },
+        );
+        got
+    }
+
+    #[test]
+    fn a_relative_path_is_read_from_the_project() {
+        assert_eq!(of("../tap"), PathBuf::from("/app/../tap"));
+        assert_eq!(of("/abs/tap"), PathBuf::from("/abs/tap"));
+    }
 }

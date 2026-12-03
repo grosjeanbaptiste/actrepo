@@ -53,10 +53,10 @@ fn the_version_and_brew_root_can_be_overridden() {
 }
 
 #[test]
-fn a_missing_hosted_url_is_named_before_anything() {
+fn prod_without_a_hosted_url_builds_the_dmg_and_needs_the_tap_first() {
     let d = project(true, Some("1.0.0"));
     let (r, t) = go(d.path(), Env::Prod, &[("BREW_APP_URL", "")], Fake::default());
-    assert_eq!(message(&r), "set BREW_APP_URL to the hosted macOS artifact (Homebrew references a URL, not a local file).");
+    assert_eq!(message(&r), "set BREW_TAP_DIR.");
     assert!(t.runs().is_empty());
 }
 
@@ -116,7 +116,7 @@ fn bare(root: &std::path::Path, env: Env, extra: &[(&str, &str)], tool: Fake) ->
 }
 
 #[test]
-fn a_dmg_is_built_only_for_a_beta_with_neither_a_dmg_nor_a_hosted_url() {
+fn a_dmg_is_built_in_either_environment_with_neither_a_dmg_nor_a_hosted_url() {
     let home = std::path::Path::new("/h");
     let on = |env, pairs: &[(&str, &str)]| {
         let vars = crate::deploy::vars::Vars::of(pairs, home);
@@ -125,7 +125,7 @@ fn a_dmg_is_built_only_for_a_beta_with_neither_a_dmg_nor_a_hosted_url() {
         builds_dmg(&c)
     };
     assert!(on(Env::Test, &[]));
-    assert!(!on(Env::Prod, &[]));
+    assert!(on(Env::Prod, &[]));
     assert!(!on(Env::Test, &[("BREW_DMG", "/a.dmg")]));
     assert!(!on(Env::Test, &[("BREW_APP_URL", "https://h/a.zip")]));
 }
