@@ -82,6 +82,7 @@ actrepo install NAME [--package P] [--bin B] [--force]   # cargo install --path 
 actrepo release [--require-audit] [--path DIR] [--script PATH] [ARGS...]   # run the project's release script with the profile and .envrc loaded
 actrepo deploy ENV TARGET [PATH] [--project N] [-y] [--dry-run] [--store-page]   # build + publish: web (Cloudflare Pages), ios, android, mas, homebrew, windows, linux, `mobile` (ios, android and every desktop target), all
 actrepo run NAME-OR-DIR [VERB [ARGS...]]               # run a Makefile target, melos script or cargo/flutter command (publish = actrepo deploy/release); no VERB lists them
+actrepo REPO APP run|install|gen [debug|release] [DEVICE|all] [--regen[=SET]|--no-regen]   # an app with an actdevice.toml (apps/APP or APP): run, install on one device or all in reach, or codegen only
 actrepo doctor [PATH]                                 # one-glance health: git, open PRs and CI (gh via actautoma), TODO/FIXME, licence, audit
 actrepo audit [PATH]                                  # env vars / CI secrets a project references, and where each is fulfilled
 actrepo pin-propagate DEP [--rev REV] [--root DIR] [--gate "CMD"] [--dry-run] [--merge] # actautoma's verb: bump DEP in every repository that pins it, one pull request each, in dependency order

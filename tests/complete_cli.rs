@@ -39,7 +39,7 @@ fn fx() -> Fx {
     );
     script(
         &base.join("bin/flutter"),
-        "#!/bin/sh\necho \"flutter $*\" >> \"$STAGE/calls.log\"\n",
+        "#!/bin/sh\n[ \"$1\" = devices ] && { echo '[]'; exit 0; }\necho \"flutter $*\" >> \"$STAGE/calls.log\"\n",
     );
     Fx { _d: d, base }
 }
@@ -136,4 +136,23 @@ fn a_folder_of_no_known_kind_is_refused_for_run_not_guessed() {
     assert!(!o.status.success());
     let e = String::from_utf8_lossy(&o.stderr).into_owned();
     assert!(e.contains("cannot tell what kind of project"), "{e}");
+}
+
+#[test]
+fn an_app_of_a_registered_repo_is_handled_here_not_by_dotfiles() {
+    let f = fx();
+    let app = f.base.join("mono/apps/acteble");
+    ok(fs::create_dir_all(&app));
+    ok(fs::write(app.join("pubspec.yaml"), "flutter:\n"));
+    ok(fs::write(
+        app.join("actdevice.toml"),
+        "[[codegen.step]]\nsets = [\"full\"]\ndir = \".\"\nrun = [\"touch\", \"gen-ran\"]\n",
+    ));
+    ok(fs::write(
+        f.base.join("state/projects.txt"),
+        format!("mono|{}\n", f.base.join("mono").display()),
+    ));
+    let o = repo(&f, &["mono", "acteble", "gen"]);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    assert!(app.join("gen-ran").exists());
 }

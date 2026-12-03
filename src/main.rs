@@ -597,6 +597,10 @@ fn main() -> Result<()> {
             print!("{}", device::completions::script(&shell)?);
             Ok(())
         }
+        Cmd::Other(args) if device::app_command::app_of(&args).is_some() => {
+            let dir = device::app_command::app_of(&args).context("the app moved")?;
+            device::app_command::command(&args, &dir)
+        }
         Cmd::Other(args) if device::request::is_device_request(&args) => {
             device::command::command(&args)
         }
