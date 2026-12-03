@@ -5,7 +5,7 @@ use super::tool::{Call, plain};
 use super::{find, stores};
 use anyhow::{Context, Result, bail};
 
-/// prod -> `production` track, test -> `internal`.
+/// prod -> `production` track, test -> `internal` as a draft.
 pub fn upload(c: &mut Ctx) -> Result<()> {
     let Some(aab) = find::artifact(Target::Android, c.root) else {
         bail!("no .aab under {}/build.", c.root.display());
@@ -33,14 +33,19 @@ pub fn upload(c: &mut Ctx) -> Result<()> {
         .join("play_upload.py")
         .display()
         .to_string();
-    let args = [
+    let mut args = [
         script.as_str(),
         "--aab",
         &aab.display().to_string(),
         "--track",
         track,
     ]
-    .map(String::from);
+    .map(String::from)
+    .to_vec();
+    if c.env == Env::Test {
+        // nobody receives a test build until it is rolled out from the Play Console
+        args.extend(["--release-status", "draft"].map(String::from));
+    }
     let env = [
         ("PLAY_PACKAGE_NAME".to_string(), package),
         (

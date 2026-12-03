@@ -312,3 +312,120 @@ fn a_windows_prod_deploy_ignores_the_msix_and_stays_on_the_store() {
     assert!(o.result.is_ok(), "{}", message(&o.result));
     assert_eq!(o.tool.runs().last().map(|r| r.prog.clone()).as_deref(), Some("msstore"));
 }
+
+const MANIFEST: &str = r#"
+[flavors.publish]
+android = "production"
+
+[[define]]
+name = "K"
+env = ["K"]
+
+[[define]]
+name = "W"
+env = ["W"]
+devices_only = true
+"#;
+
+fn app() -> tempfile::TempDir {
+    let d = ok(tempfile::tempdir());
+    ok(fs::write(d.path().join("pubspec.yaml"), "name: a\nversion: 2.3.4+9\n"));
+    ok(fs::write(d.path().join("actdevice.toml"), MANIFEST));
+    touch(d.path(), "ios/ExportOptions.plist");
+    touch(d.path(), "macos/ExportOptions.plist");
+    d
+}
+
+fn counted() -> Fake {
+    Fake { captures: vec![("git".into(), "rev-list".into(), Some("2813".into()))], ..Fake::default() }
+}
+
+const SECRETS: [(&str, &str); 2] = [("K", "k"), ("W", "w")];
+
+#[test]
+fn an_app_with_a_manifest_builds_android_with_its_flavor_version_and_store_defines() {
+    let d = app();
+    let o = go(d.path(), Env::Prod, Target::Android, false, &SECRETS, counted());
+    assert_eq!(
+        lines(&o)[0],
+        "flutter build appbundle --release --flavor production --build-name 2.3.4 --build-number 2813 --dart-define=K=k"
+    );
+}
+
+#[test]
+fn an_app_with_a_manifest_builds_the_ipa_with_its_version_and_store_defines() {
+    let d = app();
+    let o = go(d.path(), Env::Prod, Target::Ios, false, &SECRETS, counted());
+    assert_eq!(
+        lines(&o)[0],
+        "flutter build ipa --release --build-name 2.3.4 --build-number 2813 --dart-define=K=k --export-options-plist ios/ExportOptions.plist"
+    );
+}
+
+#[test]
+fn an_app_with_a_manifest_configures_the_mac_archive_with_its_values() {
+    let d = app();
+    let o = go(d.path(), Env::Prod, Target::Mas, false, &SECRETS, counted());
+    assert_eq!(
+        lines(&o)[0],
+        "flutter build macos --release --config-only --build-name 2.3.4 --build-number 2813 --dart-define=K=k"
+    );
+}
+
+#[test]
+fn the_build_number_is_the_commit_count_or_nothing_is_built() {
+    let d = app();
+    let o = go(d.path(), Env::Prod, Target::Android, false, &SECRETS, Fake::default());
+    assert!(message(&o.result).contains("commits"), "{}", message(&o.result));
+    assert!(o.tool.runs().is_empty());
+}
+
+#[test]
+fn a_malformed_secret_stops_the_store_build_before_it_starts() {
+    let d = app();
+    let text = format!("{MANIFEST}\n[[define]]\nname = \"T\"\nenv = [\"T\"]\nformat = \"github_pat\"\n");
+    ok(fs::write(d.path().join("actdevice.toml"), text));
+    let o = go(d.path(), Env::Prod, Target::Android, false, &[("T", "not a token")], counted());
+    assert!(message(&o.result).contains("T"), "{}", message(&o.result));
+    assert!(!message(&o.result).contains("not a token"));
+    assert!(o.tool.runs().is_empty());
+}
+
+#[test]
+fn a_flavored_bundle_is_found_for_the_upload() {
+    let d = app();
+    let aab = d.path().join("build/app/outputs/bundle/productionRelease/app-production-release.aab");
+    let tool = Fake { on_run: vec![("flutter".into(), "build".into(), aab.clone())], ..counted() };
+    touch(d.path(), "play.json");
+    let account = d.path().join("play.json").display().to_string();
+    let o = go(d.path(), Env::Test, Target::Android, false, &[("K", "k"), ("PLAY_SERVICE_ACCOUNT_PATH", &account)], tool);
+    assert!(lines(&o).iter().any(|l| l.contains(&aab.display().to_string())), "{:?} {}", lines(&o), message(&o.result));
+}
+
+#[test]
+fn a_failing_store_build_never_shows_a_secret() {
+    let d = app();
+    let tool = Fake { failing: vec!["flutter".into()], ..counted() };
+    let o = go(d.path(), Env::Prod, Target::Android, false, &[("K", "s3cret-value")], tool);
+    let m = message(&o.result);
+    assert!(m.contains("--dart-define=K=***"), "{m}");
+    assert!(!m.contains("s3cret-value"), "{m}");
+}
+
+#[test]
+fn a_define_read_from_a_file_reaches_the_store_build() {
+    let d = app();
+    let token = d.path().join("token");
+    ok(fs::write(&token, "from-file\n"));
+    let text = format!("{MANIFEST}\n[[define]]\nname = \"F\"\ntoken_file = \"{}\"\n", token.display());
+    ok(fs::write(d.path().join("actdevice.toml"), text));
+    let o = go(d.path(), Env::Prod, Target::Android, false, &SECRETS, counted());
+    assert!(lines(&o)[0].ends_with("--dart-define=K=k --dart-define=F=from-file"), "{}", lines(&o)[0]);
+}
+
+#[test]
+fn the_commits_are_counted_in_the_app() {
+    let d = app();
+    let o = go(d.path(), Env::Prod, Target::Android, false, &SECRETS, counted());
+    assert_eq!(o.tool.captured.borrow()[0].cwd.as_deref(), Some(d.path()));
+}
