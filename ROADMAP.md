@@ -1,5 +1,16 @@
 # Roadmap
 
+## Directive (owner, 2026-12-04): `actrepo` is a wrapper and an API over `actautoma`
+
+Every automated workflow is implemented in `actautoma`, test first, not only the
+git and gh ones: ship, merge, clean up merged branches and worktrees with their
+`origin` copies, resolve conflicts, propagate pins, release and publish chains.
+`actrepo` keeps the life of a repository (`new`, `check`, `apply`, `license`,
+`rename`, `scan`, the registry, `audit`, `doctor`) and may alias an `actautoma`
+verb, but gets no new workflow logic. `actrepo clean` and `actrepo worktree
+prune` stay until `actautoma clean` exists (missing verb, in the `ROADMAP.md` of
+`actautoma`); then they become aliases, and the removal is its own pull request.
+
 ## Directive (owner, 2026-11-23; split changed 2026-11-25): `actautoma` handles every git and gh workflow
 
 Every workflow an agent or the owner runs with `git` or `gh` goes through

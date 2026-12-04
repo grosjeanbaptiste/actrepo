@@ -1,6 +1,6 @@
 # actrepo
 
-Manage git repositories by reusing what exists:
+Manage git repositories by reusing what exists. `actrepo` is a wrapper and an API: every automated workflow (ship, merge, clean up, conflicts, pins, release chains) is implemented in [actautoma](../actautoma), and the verbs here that overlap it are transition forms.
 
 - **actname** (Rust library, pinned by commit) names the repository.
 - **`repo` itself** scaffolds it (`src/scaffold/`: mkdir, git init, templates from `~/Source/dotfiles/project-templates`, commit, private GitHub repo via `gh`); `--via-dotfiles` uses the old `dotfiles project setup` instead.
