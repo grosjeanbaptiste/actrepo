@@ -7,9 +7,11 @@ git and gh ones: ship, merge, clean up merged branches and worktrees with their
 `origin` copies, resolve conflicts, propagate pins, release and publish chains.
 `actrepo` keeps the life of a repository (`new`, `check`, `apply`, `license`,
 `rename`, `scan`, the registry, `audit`, `doctor`) and may alias an `actautoma`
-verb, but gets no new workflow logic. `actrepo clean` and `actrepo worktree
-prune` stay until `actautoma clean` exists (missing verb, in the `ROADMAP.md` of
-`actautoma`); then they become aliases, and the removal is its own pull request.
+verb, but gets no new workflow logic. `actrepo clean` is an alias of
+`actautoma clean` since 2026-12-04. `actrepo worktree prune` (and its use in
+`actrepo pr`, `src/pr/after.rs`) stays until it too calls `actautoma clean`,
+which also refreshes the installed binaries after a prune; that is its own pull
+request.
 
 ## Directive (owner, 2026-11-23; split changed 2026-11-25): `actautoma` handles every git and gh workflow
 
