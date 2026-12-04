@@ -62,7 +62,7 @@ pub fn run_clean(path: &str, base: &str, dry_run: bool) -> Result<()> {
     let verb = if dry_run { "would remove" } else { "removed" };
     for step in steps {
         match step {
-            actautoma::clean::Step::Removed { branch } => println!("{verb} {branch}"),
+            actautoma::clean::Step::Removed { branch, .. } => println!("{verb} {branch}"),
             actautoma::clean::Step::Kept { branch, reason } => println!("kept {branch}: {reason}"),
         }
     }
