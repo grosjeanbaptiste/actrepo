@@ -98,6 +98,25 @@ fn text(b: &[u8]) -> String {
     String::from_utf8_lossy(b).to_string()
 }
 
+fn tip(dir: &Path, name: &str) -> String {
+    let out = ok(Command::new("git")
+        .args(["rev-parse", "--short", name])
+        .current_dir(dir)
+        .output());
+    text(&out.stdout).trim().to_owned()
+}
+
+#[test]
+fn clean_prints_the_tip_of_what_it_removes_so_reflog_can_recover_it() {
+    let (_root, work, _wt) = merged_branch();
+    let want = format!("removed feat/done {}", tip(&work, "feat/done"));
+
+    let out = clean(&work, &[]);
+
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert!(text(&out.stdout).contains(&want), "{}", text(&out.stdout));
+}
+
 #[test]
 fn clean_removes_a_merged_branch_and_its_worktree() {
     let (_root, work, wt) = merged_branch();
