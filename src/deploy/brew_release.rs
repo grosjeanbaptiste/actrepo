@@ -5,7 +5,9 @@ use super::brew::bump;
 use super::brew_beta::{asset_name, tag};
 use super::brew_channel::Channel;
 use super::brew_smoke::launch_test;
-use super::brew_steps::{base_version, build_number, ensure_beta_cask, git, path_var, stage};
+use super::brew_steps::{
+    base_version, build_number, ensure_beta_cask, git, path_var, prune_betas, stage,
+};
 use super::ctx::Ctx;
 use super::macos_pipeline;
 use actautoma::forge::NewRelease;
@@ -74,6 +76,10 @@ fn publish_dmg(c: &mut Ctx, dmg: &Path) -> Result<()> {
     )?;
     if c.vars.var("BREW_PUSH").is_some() {
         git(c, &tap, &["push"])?;
+    }
+    // Last, once the cask points at the new beta: the older ones it replaces are deleted.
+    if channel == Channel::Beta {
+        prune_betas(c, &repo)?;
     }
     Ok(())
 }

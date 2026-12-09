@@ -67,8 +67,9 @@ fn a_new_beta_is_a_prerelease_carrying_the_tarball() {
     let (r, _, f) = go(&c, fake());
     assert!(r.is_ok(), "{}", message(&r));
     let rel = f.calls.borrow().clone();
-    assert_eq!(rel.len(), 2, "{rel:?}");
+    assert_eq!(rel.len(), 3, "{rel:?}");
     assert_eq!(rel[0], "release_exists acteble/homebrew-acteble v1.2.3-beta.42");
+    assert_eq!(rel[2], "releases acteble/homebrew-acteble");
     assert!(rel[1].starts_with("create_release acteble/homebrew-acteble v1.2.3-beta.42 prerelease "), "{rel:?}");
     assert!(rel[1].ends_with("acteble-linux-x86_64.tar.gz"), "{rel:?}");
 }

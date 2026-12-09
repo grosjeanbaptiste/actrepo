@@ -84,3 +84,66 @@ fn a_desc_that_is_not_a_plain_quoted_string_is_left_as_it_is() {
     let beta = beta_cask(stable).unwrap_or_else(|e| panic!("{e}"));
     assert!(beta.contains("  desc \"D\" # why\n"));
 }
+
+fn rel(tag: &str, prerelease: bool, assets: &[&str]) -> actautoma::forge::Release {
+    actautoma::forge::Release {
+        tag: tag.into(),
+        prerelease,
+        assets: assets.iter().map(|a| a.to_string()).collect(),
+    }
+}
+
+#[test]
+fn an_older_beta_whose_files_a_newer_beta_carries_is_stale() {
+    let releases = [
+        rel("v1.0.0-beta.42", true, &["A-1.0.0-beta.42.dmg"]),
+        rel("v1.0.0-beta.41", true, &["A-1.0.0-beta.41.dmg"]),
+        rel("v1.0.0-beta.40", true, &["A-1.0.0-beta.40.dmg"]),
+    ];
+    assert_eq!(stale_betas(&releases), ["v1.0.0-beta.41", "v1.0.0-beta.40"]);
+}
+
+#[test]
+fn an_older_beta_is_kept_while_it_carries_a_file_no_newer_beta_has() {
+    // A macOS-only beta must not take away the Windows and Linux betas' files.
+    let releases = [
+        rel("v1.0.0-beta.42", true, &["A-1.0.0-beta.42.dmg"]),
+        rel("v1.0.0-beta.41", true, &["A-1.0.0-beta.41.dmg", "A-1.0.0-beta.41.msix", "a-linux-x86_64.tar.gz"]),
+        rel("v1.0.0-beta.40", true, &["A-1.0.0-beta.40.msix"]),
+    ];
+    assert_eq!(stale_betas(&releases), ["v1.0.0-beta.40"]);
+}
+
+#[test]
+fn a_stable_release_is_never_stale() {
+    let releases = [
+        rel("v1.0.0-beta.42", true, &["A-1.0.0-beta.42.dmg"]),
+        rel("v1.0.0", false, &["A-1.0.0.dmg"]),
+        rel("v0.9.0", true, &["A-0.9.0.dmg"]),
+    ];
+    assert!(stale_betas(&releases).is_empty(), "{:?}", stale_betas(&releases));
+}
+
+#[test]
+fn betas_are_ordered_by_build_not_by_listing() {
+    // Listed oldest first, and build 100 sorts after 99 only as a number.
+    let releases = [
+        rel("v1.0.0-beta.99", true, &["A-1.0.0-beta.99.dmg"]),
+        rel("v1.0.0-beta.100", true, &["A-1.0.0-beta.100.dmg"]),
+    ];
+    assert_eq!(stale_betas(&releases), ["v1.0.0-beta.99"]);
+}
+
+#[test]
+fn an_older_beta_with_no_file_is_stale() {
+    let releases = [
+        rel("v1.0.0-beta.42", true, &["A-1.0.0-beta.42.dmg"]),
+        rel("v1.0.0-beta.41", true, &[]),
+    ];
+    assert_eq!(stale_betas(&releases), ["v1.0.0-beta.41"]);
+}
+
+#[test]
+fn the_newest_beta_is_never_stale() {
+    assert!(stale_betas(&[rel("v1.0.0-beta.42", true, &[])]).is_empty());
+}
