@@ -1,5 +1,18 @@
 # Roadmap
 
+## Directive (owner, 2026-12-04): `actrepo` is a wrapper and an API over `actautoma`
+
+Every automated workflow is implemented in `actautoma`, test first, not only the
+git and gh ones: ship, merge, clean up merged branches and worktrees with their
+`origin` copies, resolve conflicts, propagate pins, release and publish chains.
+`actrepo` keeps the life of a repository (`new`, `check`, `apply`, `license`,
+`rename`, `scan`, the registry, `audit`, `doctor`) and may alias an `actautoma`
+verb, but gets no new workflow logic. `actrepo clean` is an alias of
+`actautoma clean` since 2026-12-04. `actrepo worktree prune` (and its use in
+`actrepo pr`, `src/pr/after.rs`) stays until it too calls `actautoma clean`,
+which also refreshes the installed binaries after a prune; that is its own pull
+request.
+
 ## Directive (owner, 2026-11-23; split changed 2026-11-25): `actautoma` handles every git and gh workflow
 
 Every workflow an agent or the owner runs with `git` or `gh` goes through
@@ -73,9 +86,9 @@ When 3 branches are ahead and 3 are behind (across repositories and worktrees), 
 
 `actrepo apply` skips an existing file, so a shared ignore rule never reaches a repository that already has a `.gitignore`. One source (`project-templates/common/.gitignore` in dotfiles) holds the shared rules; `actrepo apply` writes them as a block between `# >>> actrepo managed` and `# <<< actrepo managed`, replaces only that block, keeps the local lines, and `actrepo check` reports a block that differs from the source.
 
-- First rules in the source: cargo-mutants output, and `/graphify-out/*` with `!/graphify-out/GRAPH_REPORT.md` (only the report is versioned).
+- First rules in the source: cargo-mutants output, and `/graphify-out/` (nothing of it is versioned; owner, 2026-11-30).
 - Tests first: no file (created with the block), file without the block (block appended, local lines kept), stale block (replaced, local lines kept), two blocks or an unclosed marker (error, file untouched), `check` drift, `--dry-run` writes nothing. `cargo mutants` with 0 missed.
-- Migration: each repository with tracked `graph.json` and the other generated graphify files drops them from the index (`git rm --cached`) in its own pull request.
+- Migration: each repository with a tracked `graphify-out/` drops it from the index (`git rm --cached`) in its own pull request.
 
 ### Order
 

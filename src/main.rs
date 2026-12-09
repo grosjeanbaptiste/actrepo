@@ -41,8 +41,9 @@ enum Cmd {
         max_length: usize,
         #[arg(long, default_value_t = 20)]
         limit: usize,
-        #[arg(long, default_value = "~/Source")]
-        root: String,
+        /// Where to create it; default `~/Source/Acteble/openacte` for an `act*` name, else `~/Source`.
+        #[arg(long)]
+        root: Option<String>,
         #[arg(long)]
         no_push: bool,
         /// Print the chosen name and stop.
@@ -596,6 +597,10 @@ fn main() -> Result<()> {
             print!("{}", device::completions::script(&shell)?);
             Ok(())
         }
+        Cmd::Other(args) if device::app_command::app_of(&args).is_some() => {
+            let dir = device::app_command::app_of(&args).context("the app moved")?;
+            device::app_command::command(&args, &dir)
+        }
         Cmd::Other(args) if device::request::is_device_request(&args) => {
             device::command::command(&args)
         }
@@ -717,6 +722,11 @@ fn main() -> Result<()> {
                     limit,
                 }),
             };
+            let wanted: Vec<&str> = match &source {
+                Source::Named(name) => vec![name.as_str()],
+                Source::Generated(query) => query.prefixes.iter().map(String::as_str).collect(),
+            };
+            let root = root.unwrap_or_else(|| root::default_for(&wanted).to_owned());
             let opts = NewOpts {
                 kind,
                 source,

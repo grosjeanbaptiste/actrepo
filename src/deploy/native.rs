@@ -3,7 +3,11 @@ use super::ctx::Ctx;
 use super::target::{Env, Target};
 use super::tool::{Call, plain};
 use super::{asc, brew, brew_linux, find, msstore, play, snap, windows_beta};
-use anyhow::{Context, Result, bail};
+use actdevice::build::{Build, shown};
+use actdevice::defines::World;
+use actdevice::device::Platform;
+use actdevice::manifest::load;
+use anyhow::{Context, Result, anyhow, bail};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
@@ -30,14 +34,98 @@ fn flutter_extra(target: Target, root: &Path) -> Vec<String> {
     vec![]
 }
 
-fn in_root(c: &Ctx, prog: &str, args: &[&str]) -> Result<()> {
+pub(super) fn in_root(c: &Ctx, prog: &str, args: &[&str]) -> Result<()> {
     let args: Vec<String> = args.iter().map(|a| a.to_string()).collect();
     c.tool
         .run(&Call {
             cwd: Some(c.root),
             ..plain(prog, &args)
         })
-        .with_context(|| format!("{prog} {} failed", args.join(" ")))
+        // a `--dart-define=` value may be a secret: never in a message
+        .with_context(|| format!("{prog} {} failed", shown(&args).join(" ")))
+}
+
+/// The machine as an app manifest reads it: the snapshotted variables and the files.
+pub(super) struct Machine<'a>(pub(super) &'a super::vars::Vars);
+
+impl World for Machine<'_> {
+    fn var(&self, name: &str) -> Option<String> {
+        if name == "HOME" {
+            return Some(self.0.home.display().to_string());
+        }
+        self.0.var(name)
+    }
+    fn read(&self, path: &Path) -> Option<String> {
+        fs::read_to_string(path).ok()
+    }
+}
+
+fn platform(target: Target) -> Platform {
+    match target {
+        Target::Ios => Platform::Ios,
+        Target::Android => Platform::Android,
+        Target::Mas | Target::Homebrew => Platform::Macos,
+        Target::Windows => Platform::Windows,
+        Target::Linux => Platform::Linux,
+        Target::Web => Platform::Web,
+    }
+}
+
+/// What an app with an `actdevice.toml` adds to its store build: the publish flavor, the
+/// marketing version of `pubspec.yaml`, the commit count as build number (Play and App Store
+/// Connect refuse a number already used), and every define but the devices-only ones.
+/// Nothing for a project without one.
+pub(super) fn store_args(c: &mut Ctx, target: Target) -> Result<Vec<String>> {
+    let world = Machine(c.vars);
+    let Some(manifest) = load(c.root, &world).map_err(|e| anyhow!("{e}"))? else {
+        return Ok(vec![]);
+    };
+    let (build, warnings) = manifest
+        .publish_build(platform(target), &world)
+        .map_err(|e| anyhow!("{e}"))?;
+    for w in warnings {
+        writeln!(c.err, "warn: {w}").context("writing a warning")?;
+    }
+    let pubspec = c.root.join("pubspec.yaml");
+    let text =
+        fs::read_to_string(&pubspec).with_context(|| format!("reading {}", pubspec.display()))?;
+    let Some(version) = text
+        .lines()
+        .find_map(|l| l.strip_prefix("version:"))
+        .and_then(|v| v.trim().split('+').next())
+        .filter(|v| !v.is_empty())
+    else {
+        bail!("no version in {}", pubspec.display());
+    };
+    let count = ["rev-list", "--count", "HEAD"].map(String::from);
+    let Some(number) = c.tool.capture(&Call {
+        cwd: Some(c.root),
+        ..plain("git", &count)
+    })?
+    else {
+        bail!(
+            "cannot count the commits of {}: the build number is that count",
+            c.root.display()
+        );
+    };
+    let mut args = vec![];
+    if let Some(flavor) = &build.flavor {
+        args.extend(["--flavor".to_string(), flavor.clone()]);
+    }
+    args.extend([
+        "--build-name".to_string(),
+        version.to_string(),
+        "--build-number".to_string(),
+        number.trim().to_string(),
+    ]);
+    args.extend(
+        Build {
+            flavor: None,
+            ..build
+        }
+        .flutter_args(),
+    );
+    Ok(args)
 }
 
 fn clear(dir: &Path) -> Result<()> {
@@ -51,7 +139,7 @@ fn clear(dir: &Path) -> Result<()> {
 
 /// A plain `flutter build macos` only yields an unsigned `.app`; the App Store needs a signed installer
 /// `.pkg` with the sandbox entitlement, so: signed archive, then export through the manual-signing plist.
-fn macos_appstore_pkg(c: &Ctx) -> Result<()> {
+fn macos_appstore_pkg(c: &mut Ctx) -> Result<()> {
     let options = c.root.join("macos/ExportOptions.plist");
     if !options.is_file() {
         bail!(
@@ -61,11 +149,10 @@ fn macos_appstore_pkg(c: &Ctx) -> Result<()> {
     }
     let archive = c.root.join("build/macos/archive/Runner.xcarchive");
     let pkgdir = c.root.join("build/macos/pkg");
-    in_root(
-        c,
-        "flutter",
-        &["build", "macos", "--release", "--config-only"],
-    )?;
+    let store = store_args(c, Target::Mas)?;
+    let mut config = vec!["build", "macos", "--release", "--config-only"];
+    config.extend(store.iter().map(String::as_str));
+    in_root(c, "flutter", &config)?;
     clear(&archive)?;
     clear(&pkgdir)?;
     let (archive_s, pkgdir_s, options_s) = (
@@ -175,8 +262,10 @@ pub fn deploy(c: &mut Ctx, target: Target, dry_run: bool) -> Result<()> {
     } else if target == Target::Homebrew && brew::builds_dmg(c) {
         // the dmg pipeline builds with its own version flags
     } else {
+        let store = store_args(c, target)?;
         let extra = flutter_extra(target, c.root);
         let mut args = vec!["build", flutter, "--release"];
+        args.extend(store.iter().map(String::as_str));
         args.extend(extra.iter().map(String::as_str));
         in_root(c, "flutter", &args)?;
     }

@@ -13,6 +13,7 @@ pub mod ctx;
 #[cfg(test)]
 mod fake;
 pub mod find;
+pub mod headroom;
 pub mod macos_dmg;
 pub mod macos_export;
 mod macos_export_files;
@@ -20,6 +21,7 @@ pub mod macos_notarize;
 pub mod macos_pipeline;
 pub mod msstore;
 pub mod native;
+pub mod plan;
 pub mod play;
 pub mod snap;
 pub mod store_page;
@@ -28,6 +30,7 @@ pub mod target;
 pub mod tool;
 pub mod vars;
 pub mod web;
+pub mod web_app;
 pub mod windows_beta;
 
 use actautoma::forge::Forge;
@@ -65,6 +68,10 @@ fn confirm(question: &str, input: &mut dyn BufRead, out: &mut dyn Write) -> Resu
 
 fn deploy_one(c: &mut Ctx, opts: &Opts, target: Target) -> Result<()> {
     match target {
+        // an app with a manifest is built here; any other site publishes what is already built
+        Target::Web if c.root.join(actdevice::manifest::FILE).is_file() => {
+            web_app::deploy(c, opts.project.as_deref(), opts.dry_run)
+        }
         Target::Web => web::deploy(
             c.env,
             c.root,
@@ -95,6 +102,13 @@ pub fn run(
         .path
         .canonicalize()
         .with_context(|| format!("resolving {}", opts.path.display()))?;
+    // an app's manifest gives the values its deploys need; the environment wins
+    let world = native::Machine(vars);
+    let defaults = actdevice::manifest::load(&root, &world)
+        .map_err(|e| anyhow::anyhow!("{e}"))?
+        .map(|m| m.deploy_env)
+        .unwrap_or_default();
+    let vars = &vars.with_defaults(defaults);
     let mut c = Ctx {
         env: opts.env,
         root: &root,

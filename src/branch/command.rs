@@ -56,15 +56,18 @@ pub fn run(
     Ok(())
 }
 
-/// `actrepo clean`: the work is `actautoma::clean::clean`; this prints each step.
+/// `actrepo clean`: an alias of `actautoma clean`, which holds the workflow and the output.
 pub fn run_clean(path: &str, base: &str, dry_run: bool) -> Result<()> {
-    let steps = actautoma::clean::clean(&ProcessRunner, Path::new(path), base, !dry_run)?;
-    let verb = if dry_run { "would remove" } else { "removed" };
-    for step in steps {
-        match step {
-            actautoma::clean::Step::Removed { branch } => println!("{verb} {branch}"),
-            actautoma::clean::Step::Kept { branch, reason } => println!("kept {branch}: {reason}"),
-        }
+    let mut args: Vec<String> = ["clean", "--base", base, "--dir", path]
+        .map(String::from)
+        .to_vec();
+    if dry_run {
+        args.push("--dry-run".into());
     }
-    Ok(())
+    Ok(actautoma::clean_cli::run(
+        &args,
+        Path::new("."),
+        &ProcessRunner,
+        &mut std::io::stdout(),
+    )?)
 }

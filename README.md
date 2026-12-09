@@ -1,6 +1,6 @@
 # actrepo
 
-Manage git repositories by reusing what exists:
+Manage git repositories by reusing what exists. `actrepo` is a wrapper and an API: every automated workflow (ship, merge, clean up, conflicts, pins, release chains) is implemented in [actautoma](../actautoma), and the verbs here that overlap it are transition forms.
 
 - **actname** (Rust library, pinned by commit) names the repository.
 - **`repo` itself** scaffolds it (`src/scaffold/`: mkdir, git init, templates from `~/Source/dotfiles/project-templates`, commit, private GitHub repo via `gh`); `--via-dotfiles` uses the old `dotfiles project setup` instead.
@@ -82,6 +82,8 @@ actrepo install NAME [--package P] [--bin B] [--force]   # cargo install --path 
 actrepo release [--require-audit] [--path DIR] [--script PATH] [ARGS...]   # run the project's release script with the profile and .envrc loaded
 actrepo deploy ENV TARGET [PATH] [--project N] [-y] [--dry-run] [--store-page]   # build + publish: web (Cloudflare Pages), ios, android, mas, homebrew, windows, linux, `mobile` (ios, android and every desktop target), all
 actrepo run NAME-OR-DIR [VERB [ARGS...]]               # run a Makefile target, melos script or cargo/flutter command (publish = actrepo deploy/release); no VERB lists them
+actrepo REPO APP run|install|gen [debug|release] [DEVICE|all] [--regen[=SET]|--no-regen]   # an app with an actdevice.toml (apps/APP or APP): run, install on one device or all in reach, or codegen only
+actrepo REPO APP publish|deploy test|prod [ios|android|macos|homebrew|web|both|all]... [--yes]   # every channel named, each in the environment named before it; asks once
 actrepo doctor [PATH]                                 # one-glance health: git, open PRs and CI (gh via actautoma), TODO/FIXME, licence, audit
 actrepo audit [PATH]                                  # env vars / CI secrets a project references, and where each is fulfilled
 actrepo pin-propagate DEP [--rev REV] [--root DIR] [--gate "CMD"] [--dry-run] [--merge] # actautoma's verb: bump DEP in every repository that pins it, one pull request each, in dependency order
