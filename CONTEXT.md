@@ -1,4 +1,6 @@
-# Context — 2026-12-04
+# Context — 2026-12-10
+- 2026-12-10 (branch `fix/pr-body-hyphen`): `actrepo pr create --title|--body` accept a value starting with `-` (a Markdown list); clap had refused it as an unknown option (seen opening actusext #50). Test `a_title_or_body_starting_with_a_dash_is_a_value_not_an_option`, red seen. The verb still moves to `actautoma` later.
+
 
 - 2026-12-04 (owner, docs only): `actrepo` is a wrapper and an API over `actautoma`. Every automated workflow, not only git and gh, is implemented in `actautoma`; `actrepo` gets no new workflow logic. Why now: after a merge the `origin` copies of 9 merged branches of `dotfiles` stayed (`actrepo worktree prune` removes local branches only; `actrepo clean` removes the `origin` copy but was refused by a permission check on a repository with many branches of other sessions). The missing verb `actautoma clean` is in the `ROADMAP.md` of `actautoma`. Nothing is removed here yet.
 

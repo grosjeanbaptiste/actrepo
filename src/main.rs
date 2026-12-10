@@ -374,9 +374,10 @@ enum PrCmd {
         /// Base branch; the only master/main/develop/dev/staging/release candidate is used when omitted.
         #[arg(long)]
         base: Option<String>,
-        #[arg(long)]
+        /// May start with `-`: a Markdown list is a body, not an option.
+        #[arg(long, allow_hyphen_values = true)]
         title: Option<String>,
-        #[arg(long)]
+        #[arg(long, allow_hyphen_values = true)]
         body: Option<String>,
     },
     /// Merge a PR (merge commit, branch deleted), then fast-forward the base locally.
