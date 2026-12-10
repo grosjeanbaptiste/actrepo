@@ -375,3 +375,22 @@ fn merging_from_the_copy_removes_the_copy_it_ran_in() {
     );
     assert_eq!(git(&f.work, &["rev-parse", "--abbrev-ref", "HEAD"]), "main");
 }
+
+#[test]
+fn a_title_or_body_starting_with_a_dash_is_a_value_not_an_option() {
+    let f = fx();
+    let o = repo(
+        &f,
+        &[
+            "pr", "create", "--base", "main", "--title", "-T", "--body", "- item",
+        ],
+        "",
+        &[],
+    );
+    assert!(o.status.success(), "{}", text(&o.stderr));
+    assert!(
+        gh_log(&f).contains("--title -T --body - item"),
+        "{}",
+        gh_log(&f)
+    );
+}
