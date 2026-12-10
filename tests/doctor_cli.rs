@@ -75,7 +75,7 @@ impl Fx {
             .env_clear()
             .env("PATH", path)
             .env("HOME", &state)
-            .env("DOTFILES_STATE_ROOT", &state)
+            .env("ACTCONF_STATE_ROOT", &state)
             .output())
     }
 }

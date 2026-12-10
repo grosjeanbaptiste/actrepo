@@ -24,6 +24,7 @@ fn link_makes_the_skill_visible_to_claude_code_codex_and_opencode() {
     let o = ok(Command::new(env!("CARGO_BIN_EXE_actrepo"))
         .args(["skills", "link", "actqueue"])
         .env("HOME", home.path())
+        .env_remove("ACTCONF_STATE_ROOT")
         .env_remove("DOTFILES_STATE_ROOT")
         .output());
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
