@@ -266,7 +266,7 @@ enum Cmd {
         #[command(subcommand)]
         sub: HookCmd,
     },
-    /// Skills the registered repositories ship: `link` makes them visible in ~/.claude/skills.
+    /// Skills the registered repositories ship: `link` makes them visible in ~/.claude/skills and ~/.agents/skills.
     Skills {
         #[command(subcommand)]
         sub: SkillsCmd,
@@ -420,7 +420,7 @@ enum PrStateArg {
 
 #[derive(Subcommand)]
 enum SkillsCmd {
-    /// Link the named skills of the registered repositories into ~/.claude/skills (never replaces anything).
+    /// Link the named skills of the registered repositories into ~/.claude/skills and ~/.agents/skills (never replaces anything).
     Link {
         /// Skills to link, by name.
         #[arg(required = true)]
