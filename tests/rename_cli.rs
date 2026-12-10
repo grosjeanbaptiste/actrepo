@@ -51,7 +51,7 @@ impl World {
         let mut c = Command::new(env!("CARGO_BIN_EXE_actrepo"));
         c.args(args)
             .env("HOME", self.home.path())
-            .env("DOTFILES_STATE_ROOT", self.path("machine"))
+            .env("ACTCONF_STATE_ROOT", self.path("machine"))
             .env("DOTFILES_REPO_ROOT", self.path("no-dotfiles"))
             .env("CARGO_HOME", self.path("cargo"))
             .current_dir(self.home.path());

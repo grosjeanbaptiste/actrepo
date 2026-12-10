@@ -38,7 +38,7 @@ impl Fx {
             .env_clear()
             .env("PATH", &self.empty_bin)
             .env("HOME", &self.state)
-            .env("DOTFILES_STATE_ROOT", &self.state)
+            .env("ACTCONF_STATE_ROOT", &self.state)
             .envs(env.iter().copied())
             .output())
     }
@@ -131,7 +131,7 @@ fn the_default_path_is_the_current_directory() {
         .current_dir(&f.project)
         .env_clear()
         .env("PATH", &f.empty_bin)
-        .env("DOTFILES_STATE_ROOT", &f.state)
+        .env("ACTCONF_STATE_ROOT", &f.state)
         .output());
     assert_eq!(o.status.code(), Some(1));
     assert!(

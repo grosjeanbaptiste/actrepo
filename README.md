@@ -53,7 +53,7 @@ actrepo new package/rust --need "<need>" --prefix act --domain "<words>" [--forc
 actrepo check [path] [--type t]                    # audit a project against the templates
 actrepo apply [path] [--type t] [--force|--diff]   # drop/refresh the standard files
 actrepo license [path]                             # none | proprietary | open | other
-actrepo list [--json] | scan [ROOT...] | status [NAME] [--json]   # machine-wide project registry ($DOTFILES_STATE_ROOT/projects.txt); --json for tools
+actrepo list [--json] | scan [ROOT...] | status [NAME] [--json]   # machine-wide project registry ($ACTCONF_STATE_ROOT/projects.txt, old name DOTFILES_STATE_ROOT); --json for tools
 actrepo actit "<need>" | --name N [--owner O] [--contains]   # actit in-process: does a tool exist / is a repository name taken (exit 0, 1; 2 is an error)
 actrepo actname generate --prefix act --domain "<words>" [...]   # actname in-process: propose names
 actrepo actautoma rename-repo OWNER/OLD NEW [--dir D] [--dry-run] # actautoma in-process (what `actrepo rename` wraps)
