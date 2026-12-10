@@ -1,4 +1,5 @@
 # Context — 2026-12-10
+- 2026-12-10 (branch `feat/skills-link-agents`, owner: a live actqueue skill for Claude Code, Codex and opencode): `actrepo skills link NAME...` links into `~/.claude/skills` and `~/.agents/skills` (Codex reads the second, opencode both; source: acteag on developers.openai.com/codex/skills and opencode.ai/docs/skills). A conflict in one folder does not stop the other; every conflict fails the command at the end. Tests `src/skills/command_tests.rs`, red seen (3 of 4). [`src/skills/command.rs`]
 - 2026-12-10 (branch `fix/pr-body-hyphen`): `actrepo pr create --title|--body` accept a value starting with `-` (a Markdown list); clap had refused it as an unknown option (seen opening actusext #50). Test `a_title_or_body_starting_with_a_dash_is_a_value_not_an_option`, red seen. The verb still moves to `actautoma` later.
 
 
