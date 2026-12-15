@@ -1,6 +1,7 @@
 use super::*;
 use crate::scaffold::native::{Process, Quiet};
 use std::fs;
+use std::path::PathBuf;
 use std::process::Command;
 
 fn ok<T, E: std::fmt::Display>(r: std::result::Result<T, E>) -> T {
@@ -104,7 +105,7 @@ fn merge_on_remote(w: &World, name: &str) {
 
 fn prune_in(w: &World, dry_run: bool) -> (Result<usize>, String) {
     let mut out = Vec::new();
-    let r = prune(&Quiet, &Process, &w.work, "main", dry_run, &mut out);
+    let r = prune(&Process, &w.work, "main", dry_run, &mut out);
     (r, String::from_utf8_lossy(&out).into_owned())
 }
 
@@ -205,7 +206,7 @@ fn the_worktree_it_runs_in_is_never_removed() {
     let wt = feature(&w, "feat", true);
     merge_on_remote(&w, "feat");
     let mut out = Vec::new();
-    let r = prune(&Quiet, &Process, &wt, "main", false, &mut out);
+    let r = prune(&Process, &wt, "main", false, &mut out);
     assert_eq!(ok(r), 0);
     assert!(wt.exists());
 }

@@ -31,7 +31,7 @@ pub fn prune_and_refresh(
     out: &mut impl Write,
     err: &mut impl Write,
 ) -> Result<()> {
-    let n = prune(probe, act, dir, base, dry_run, out)?;
+    let n = prune(act, dir, base, dry_run, out)?;
     writeln!(
         out,
         "{n} worktree(s) {}",

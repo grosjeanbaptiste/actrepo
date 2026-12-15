@@ -46,7 +46,7 @@ pub fn update(
         ok &= release_head(probe, act, dir, head, err)?;
         ok &= delete_head(probe, &git, dir, head, err)?;
         ok &= delete_remote_head(probe, &git, dir, head, err)?;
-        ok &= sweep_merged(probe, act, dir, base, out, err)?;
+        ok &= sweep_merged(act, dir, base, out, err)?;
         ok &= refresh(probe, act, dir, err)?; // what landed on the base is what gets installed
         if own_copy {
             ok &= own::remove(probe, act, dir, base, out, err)?; // last: nothing runs in `dir` after it is gone
@@ -190,14 +190,13 @@ fn delete_remote_head(
 
 /// Other worktrees whose branch got merged earlier (by any tool) go too.
 fn sweep_merged(
-    probe: &impl Exec,
     act: &impl Exec,
     dir: &Path,
     base: &str,
     out: &mut impl Write,
     err: &mut impl Write,
 ) -> Result<bool> {
-    match prune(probe, act, dir, base, false, out) {
+    match prune(act, dir, base, false, out) {
         Ok(_) => Ok(true),
         Err(e) => {
             writeln!(
