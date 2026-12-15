@@ -1,4 +1,9 @@
-# Context — 2026-12-04
+# Context — 2026-12-11
+- 2026-12-11: `cargo mutants --file src/registry/file.rs` on `main` after #128 (`ACTCONF_STATE_ROOT`, merged with its mutation run cancelled): 32 mutants, 28 caught, 4 unviable, 0 missed.
+- 2026-12-10 (branch `feat/actconf-state-root`, dotfiles ADR-0012): the state root is read from `ACTCONF_STATE_ROOT` first (named after actconf, its owner), then the old `DOTFILES_STATE_ROOT`, then `~/machine`. The CLI tests set the new name and clear both. Still dotfiles-named here, for later slices: `DOTFILES_REPO_ROOT` (deploy, rename, scaffold templates), `DOTFILES_PR_MERGEABLE_*` (pr merge), `DOTFILES_WORKSPACE_FILE` (workspace). [`src/registry/file.rs`]
+- 2026-12-10 (branch `feat/skills-link-agents`, owner: a live actqueue skill for Claude Code, Codex and opencode): `actrepo skills link NAME...` links into `~/.claude/skills` and `~/.agents/skills` (Codex reads the second, opencode both; source: acteag on developers.openai.com/codex/skills and opencode.ai/docs/skills). A conflict in one folder does not stop the other; every conflict fails the command at the end. Tests `src/skills/command_tests.rs`, red seen (3 of 4). [`src/skills/command.rs`]
+- 2026-12-10 (branch `fix/pr-body-hyphen`): `actrepo pr create --title|--body` accept a value starting with `-` (a Markdown list); clap had refused it as an unknown option (seen opening actusext #50). Test `a_title_or_body_starting_with_a_dash_is_a_value_not_an_option`, red seen. The verb still moves to `actautoma` later.
+
 
 - 2026-12-04 (owner, docs only): `actrepo` is a wrapper and an API over `actautoma`. Every automated workflow, not only git and gh, is implemented in `actautoma`; `actrepo` gets no new workflow logic. Why now: after a merge the `origin` copies of 9 merged branches of `dotfiles` stayed (`actrepo worktree prune` removes local branches only; `actrepo clean` removes the `origin` copy but was refused by a permission check on a repository with many branches of other sessions). The missing verb `actautoma clean` is in the `ROADMAP.md` of `actautoma`. Nothing is removed here yet.
 

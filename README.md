@@ -53,7 +53,7 @@ actrepo new package/rust --need "<need>" --prefix act --domain "<words>" [--forc
 actrepo check [path] [--type t]                    # audit a project against the templates
 actrepo apply [path] [--type t] [--force|--diff]   # drop/refresh the standard files
 actrepo license [path]                             # none | proprietary | open | other
-actrepo list [--json] | scan [ROOT...] | status [NAME] [--json]   # machine-wide project registry ($DOTFILES_STATE_ROOT/projects.txt); --json for tools
+actrepo list [--json] | scan [ROOT...] | status [NAME] [--json]   # machine-wide project registry ($ACTCONF_STATE_ROOT/projects.txt, old name DOTFILES_STATE_ROOT); --json for tools
 actrepo actit "<need>" | --name N [--owner O] [--contains]   # actit in-process: does a tool exist / is a repository name taken (exit 0, 1; 2 is an error)
 actrepo actname generate --prefix act --domain "<words>" [...]   # actname in-process: propose names
 actrepo actautoma rename-repo OWNER/OLD NEW [--dir D] [--dry-run] # actautoma in-process (what `actrepo rename` wraps)
@@ -73,7 +73,7 @@ actrepo worktree prune [--base main] [-n]               # remove each clean work
 actrepo hook install [DIR] [-n]                      # write the post-commit, pre-commit and pre-push hooks (never replaces another one, every foreign hook is named in one error); each commit then pulls (fast-forward) and pushes the branch in the background, log in $XDG_STATE_HOME/actrepo/hook.log; the default branch, a detached HEAD, a repository without origin and the emvi repositories are skipped; never a force, never --no-verify
 actrepo hook sync                                      # the same pull and push, now, in the foreground
 actrepo hook secrets [--staged]                       # what the pre-commit (`--staged`) and pre-push hooks call: gitleaks on the staged changes, or on the commits no remote holds; a finding, a missing gitleaks or any failure refuses the commit or the push
-actrepo skills link NAME... [-n]                      # link the named skills (`.claude/skills/<name>` of the registered repositories) into ~/.claude/skills; never replaces a real folder or another link, a name shipped by two repositories or by none is an error
+actrepo skills link NAME... [-n]                      # link the named skills (`.claude/skills/<name>` of the registered repositories) into ~/.claude/skills (Claude Code, opencode) and ~/.agents/skills (Codex, opencode); never replaces a real folder or another link, a name shipped by two repositories or by none is an error
 actrepo apply [PATH]                                   # in a git repository it also writes the post-commit hook (report line `post-commit hook`; `check` and `apply --diff` only report it)
 actrepo workspace list | status | push [-n]            # folders of the nearest *.code-workspace ($DOTFILES_WORKSPACE_FILE overrides)
 actrepo workspace add NAME [--clone URL | --init TYPE] # adopt ./NAME, or clone / scaffold it first

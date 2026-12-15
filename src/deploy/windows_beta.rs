@@ -2,7 +2,7 @@
 //! Needs the package (`BREW_WINDOWS_MSIX`). The stable Windows channel is the Microsoft Store (`msstore`).
 use super::brew_beta::tag;
 use super::brew_channel::Channel;
-use super::brew_steps::{attach_to_beta, base_version, build_number, path_var, stage};
+use super::brew_steps::{attach_to_beta, base_version, build_number, path_var, prune_betas, stage};
 use super::ctx::Ctx;
 use super::target::Env;
 use actautoma::forge::NewRelease;
@@ -32,7 +32,8 @@ pub fn publish(c: &mut Ctx) -> Result<()> {
         prerelease: true,
         asset: Some(staged),
     };
-    attach_to_beta(c, &repo, &release)
+    attach_to_beta(c, &repo, &release)?;
+    prune_betas(c, &repo)
 }
 
 #[cfg(test)]

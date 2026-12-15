@@ -47,7 +47,7 @@ fn fx() -> Fx {
 fn repo(f: &Fx, args: &[&str]) -> Output {
     ok(Command::new(env!("CARGO_BIN_EXE_actrepo"))
         .args(args)
-        .env("DOTFILES_STATE_ROOT", f.base.join("state"))
+        .env("ACTCONF_STATE_ROOT", f.base.join("state"))
         .env("STAGE", &f.base)
         .env(
             "PATH",
@@ -130,7 +130,7 @@ fn a_markdown_project_declared_in_actmake_toml_builds_through_pandoc_then_the_br
     }
     let o = ok(Command::new(env!("CARGO_BIN_EXE_actrepo"))
         .args(["doc", "build"])
-        .env("DOTFILES_STATE_ROOT", f.base.join("state"))
+        .env("ACTCONF_STATE_ROOT", f.base.join("state"))
         .env("STAGE", &f.base)
         .env("ACTMAKE_CHROME", f.base.join("bin/chrome"))
         .env(

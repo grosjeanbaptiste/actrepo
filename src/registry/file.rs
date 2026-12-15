@@ -1,4 +1,4 @@
-//! `$DOTFILES_STATE_ROOT/projects.txt`: one `name|path` per line.
+//! `$ACTCONF_STATE_ROOT/projects.txt`: one `name|path` per line.
 use anyhow::{Context, Result, bail};
 use std::fs;
 use std::io::ErrorKind;
@@ -27,10 +27,13 @@ pub fn sorted(entries: &[Entry]) -> Vec<Entry> {
     v
 }
 
-/// The machine state root: `DOTFILES_STATE_ROOT`, else `~/machine`.
+/// The machine state root: `ACTCONF_STATE_ROOT` (named after its owner, actconf;
+/// dotfiles ADR-0012), else the old `DOTFILES_STATE_ROOT`, else `~/machine`.
 pub fn state_root(env: impl Fn(&str) -> Option<String>) -> Result<PathBuf> {
-    if let Some(root) = env("DOTFILES_STATE_ROOT").filter(|r| !r.is_empty()) {
-        return Ok(PathBuf::from(root));
+    for key in ["ACTCONF_STATE_ROOT", "DOTFILES_STATE_ROOT"] {
+        if let Some(root) = env(key).filter(|r| !r.is_empty()) {
+            return Ok(PathBuf::from(root));
+        }
     }
     let home = env("HOME")
         .filter(|h| !h.is_empty())

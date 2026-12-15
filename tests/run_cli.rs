@@ -64,7 +64,7 @@ impl Fx {
             .env_clear()
             .env("PATH", path)
             .env("HOME", self.base.join("state"))
-            .env("DOTFILES_STATE_ROOT", self.base.join("state"))
+            .env("ACTCONF_STATE_ROOT", self.base.join("state"))
             .env("STAGE", &self.base)
             .envs(extra.iter().copied())
             .output())

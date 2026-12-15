@@ -1,6 +1,8 @@
 //! Homebrew beta channel, pure part: version, tag, asset name and the `@beta` cask made from the stable one.
 //! The beta is a GitHub prerelease `v<version>-beta.<build>`; its cask conflicts with the stable cask.
+use actautoma::forge::Release;
 use anyhow::{Result, bail};
+use std::collections::HashSet;
 
 /// `1.2.3` (a pubspec `+build` suffix is dropped) and a build number: `1.2.3-beta.42`.
 pub fn beta_version(version: &str, build: u64) -> String {
@@ -63,6 +65,29 @@ fn plain_quoted<'a>(line: &'a str, key: &str) -> Option<&'a str> {
         .strip_prefix(" \"")?
         .strip_suffix('"')?;
     (!value.contains('"')).then_some(value)
+}
+
+/// The beta prereleases nobody needs: walked newest build first, a beta is stale when every
+/// file it carries (named without its version) is already on a newer beta. A beta holding the
+/// only `.msix` or Linux tarball stays, whatever platforms the newer betas were published for.
+pub fn stale_betas(releases: &[Release]) -> Vec<String> {
+    let mut betas: Vec<(u64, &Release)> = releases
+        .iter()
+        .filter(|r| r.prerelease)
+        .filter_map(|r| Some((r.tag.rsplit_once("-beta.")?.1.parse().ok()?, r)))
+        .collect();
+    betas.sort_by_key(|b| std::cmp::Reverse(b.0));
+    let mut carried = HashSet::new();
+    let mut stale = vec![];
+    for (i, (_, beta)) in betas.into_iter().enumerate() {
+        let version = beta.tag.strip_prefix('v').unwrap_or(&beta.tag);
+        let kinds: Vec<String> = beta.assets.iter().map(|a| a.replace(version, "")).collect();
+        if i > 0 && kinds.iter().all(|k| carried.contains(k)) {
+            stale.push(beta.tag.clone());
+        }
+        carried.extend(kinds);
+    }
+    stale
 }
 
 #[cfg(test)]

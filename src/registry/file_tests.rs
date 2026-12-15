@@ -20,6 +20,23 @@ fn path_follows_the_state_root_then_home() {
 }
 
 #[test]
+fn actconf_state_root_is_read_first_and_wins_over_the_old_name() {
+    assert_eq!(ok(path(env(&[("ACTCONF_STATE_ROOT", "/a"), ("HOME", "/h")]))), PathBuf::from("/a/projects.txt"));
+    assert_eq!(
+        ok(path(env(&[("ACTCONF_STATE_ROOT", "/a"), ("DOTFILES_STATE_ROOT", "/s"), ("HOME", "/h")]))),
+        PathBuf::from("/a/projects.txt")
+    );
+}
+
+#[test]
+fn an_empty_actconf_state_root_falls_back_to_the_old_name() {
+    assert_eq!(
+        ok(path(env(&[("ACTCONF_STATE_ROOT", ""), ("DOTFILES_STATE_ROOT", "/s"), ("HOME", "/h")]))),
+        PathBuf::from("/s/projects.txt")
+    );
+}
+
+#[test]
 fn an_empty_state_root_falls_back_to_home() {
     assert_eq!(ok(path(env(&[("DOTFILES_STATE_ROOT", ""), ("HOME", "/h")]))), PathBuf::from("/h/machine/projects.txt"));
 }

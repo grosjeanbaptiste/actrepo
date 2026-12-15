@@ -10,7 +10,7 @@ fn ok<T, E: std::fmt::Display>(r: Result<T, E>) -> T {
 fn repo(state: &Path, home: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_actrepo"))
         .args(args)
-        .env("DOTFILES_STATE_ROOT", state)
+        .env("ACTCONF_STATE_ROOT", state)
         .env("HOME", home)
         .output()
         .unwrap_or_else(|e| panic!("cannot run repo: {e}"))
@@ -161,6 +161,7 @@ fn scan_reports_unreadable_directories_on_stderr_and_still_succeeds() {
 fn no_state_root_and_no_home_fails_by_name() {
     let o = Command::new(env!("CARGO_BIN_EXE_actrepo"))
         .arg("list")
+        .env_remove("ACTCONF_STATE_ROOT")
         .env_remove("DOTFILES_STATE_ROOT")
         .env_remove("HOME")
         .output()

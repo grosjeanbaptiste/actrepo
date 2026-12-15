@@ -1,5 +1,5 @@
 //! Steps of the Homebrew beta release: variables, build number, beta cask, staged dmg, git in the tap.
-use super::brew_beta::beta_cask;
+use super::brew_beta::{beta_cask, stale_betas};
 use super::brew_beta_formula::{beta_file_name, beta_formula};
 use super::ctx::Ctx;
 use super::tool::{Call, plain};
@@ -81,6 +81,17 @@ pub fn attach_to_beta(c: &Ctx, repo: &str, release: &NewRelease) -> Result<()> {
     c.forge
         .upload_release_asset(repo, &release.tag, file)
         .context("uploading to the beta prerelease")
+}
+
+/// Deletes the beta prereleases of `repo` that a newer beta has made useless (see [`stale_betas`]).
+pub fn prune_betas(c: &Ctx, repo: &str) -> Result<()> {
+    let releases = c.forge.releases(repo).context("listing the releases")?;
+    for tag in stale_betas(&releases) {
+        c.forge
+            .delete_release(repo, &tag)
+            .with_context(|| format!("deleting the old beta {tag}"))?;
+    }
+    Ok(())
 }
 
 /// The dmg copied under the name the cask url expects, in a folder of its own.

@@ -31,7 +31,7 @@ fn run(dir: &Path, actparc: &Path, args: &[&str]) -> Output {
         .args(args)
         .current_dir(dir)
         .env("HOME", dir)
-        .env("DOTFILES_STATE_ROOT", dir.join("state"))
+        .env("ACTCONF_STATE_ROOT", dir.join("state"))
         .env("ACTREPO_ACTPARC", actparc)
         // rename rewrites the old name under these roots: never the real checkouts
         .env("DOTFILES_REPO_ROOT", dir.join("no-dotfiles"))

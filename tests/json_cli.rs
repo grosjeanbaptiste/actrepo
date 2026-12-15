@@ -11,7 +11,7 @@ fn ok<T, E: std::fmt::Display>(r: Result<T, E>) -> T {
 fn repo(state: &Path, cwd: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_actrepo"))
         .args(args)
-        .env("DOTFILES_STATE_ROOT", state)
+        .env("ACTCONF_STATE_ROOT", state)
         .env("HOME", state)
         .current_dir(cwd)
         .output()

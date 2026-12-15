@@ -47,8 +47,9 @@ fn a_new_beta_is_a_prerelease_carrying_the_msix_named_after_its_version() {
     let (r, _, f) = go_env(Env::Test, &d, fake());
     assert!(r.is_ok(), "{}", message(&r));
     let rel = f.calls.borrow().clone();
-    assert_eq!(rel.len(), 2, "{rel:?}");
+    assert_eq!(rel.len(), 3, "{rel:?}");
     assert_eq!(rel[0], "release_exists acteble/homebrew-acteble v1.2.3-beta.42");
+    assert_eq!(rel[2], "releases acteble/homebrew-acteble");
     assert!(rel[1].starts_with("create_release acteble/homebrew-acteble v1.2.3-beta.42 prerelease "), "{rel:?}");
     assert!(rel[1].ends_with("Acteble-1.2.3-beta.42.msix"), "{rel:?}");
 }
@@ -90,4 +91,17 @@ fn an_unreadable_commit_count_is_named_and_nothing_is_released() {
     let (r, _, f) = go_env(Env::Test, &d, t);
     assert!(message(&r).contains("BREW_BUILD"), "{}", message(&r));
     assert!(f.calls.borrow().is_empty());
+}
+
+#[test]
+fn a_windows_beta_deletes_the_older_betas_it_makes_stale() {
+    let d = project();
+    let beta = |tag: &str, asset: &str| actautoma::forge::Release { tag: tag.into(), prerelease: true, assets: vec![asset.into()] };
+    let listed = vec![
+        beta("v1.2.3-beta.42", "Acteble-1.2.3-beta.42.msix"),
+        beta("v1.2.3-beta.41", "Acteble-1.2.3-beta.41.msix"),
+    ];
+    let (r, _, f) = run(Env::Test, &d, fake(), forge().with_releases(listed));
+    assert!(r.is_ok(), "{}", message(&r));
+    assert_eq!(f.calls.borrow().last().map(String::as_str), Some("delete_release acteble/homebrew-acteble v1.2.3-beta.41"));
 }
