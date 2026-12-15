@@ -61,6 +61,25 @@ fn makefile_extra_arguments_become_one_args_variable() {
     assert_eq!(calls(&r)[0].1, s(&["-C", &dir_arg(d.path()), "go", "ARGS=--action=publish --channel=test"]));
 }
 
+// make expands $(ARGS) into a shell recipe, which splits it again: an argument
+// with a space ("GIBS - Pro", a device name) must reach the recipe quoted, or
+// it arrives as three words (user, 2026-12-15: `Unknown option -`).
+#[test]
+fn an_argument_with_spaces_stays_one_word_in_the_recipe() {
+    let d = project(&[("Makefile", "go:\n")]);
+    let r = Fake::exiting(0);
+    ok(go(d.path(), "go", &["run", "GIBS - Pro"], &r).0);
+    assert_eq!(calls(&r)[0].1, s(&["-C", &dir_arg(d.path()), "go", "ARGS=run 'GIBS - Pro'"]));
+}
+
+#[test]
+fn a_quote_or_a_dollar_in_an_argument_survives_make_and_the_shell() {
+    let d = project(&[("Makefile", "go:\n")]);
+    let r = Fake::exiting(0);
+    ok(go(d.path(), "go", &["it's $HOME"], &r).0);
+    assert_eq!(calls(&r)[0].1, s(&["-C", &dir_arg(d.path()), "go", r"ARGS='it'\''s $$HOME'"]));
+}
+
 #[test]
 fn a_failing_command_propagates_its_own_exit_code() {
     let d = project(&[("Makefile", "build:\n")]);
