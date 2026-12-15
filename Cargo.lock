@@ -12,15 +12,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "actautoma"
-version = "0.1.0"
-source = "git+https://github.com/grosjeanbaptiste/actautoma?rev=b576e0dfdc66f3254b09c2bc8192d9a55a0e83f6#b576e0dfdc66f3254b09c2bc8192d9a55a0e83f6"
-dependencies = [
- "actpath",
- "serde_json",
-]
-
-[[package]]
 name = "actdevice"
 version = "0.10.0"
 source = "git+ssh://git@github.com/grosjeanbaptiste/actdevice.git?rev=d5fcda1#d5fcda1f8ec85d08945ffa16310898fad1ead489"
@@ -33,9 +24,9 @@ dependencies = [
 [[package]]
 name = "actit"
 version = "0.1.0"
-source = "git+ssh://git@github.com/grosjeanbaptiste/Actit.git?rev=94c5a63a45960fb0535ff6729c87920d04e0595b#94c5a63a45960fb0535ff6729c87920d04e0595b"
+source = "git+ssh://git@github.com/grosjeanbaptiste/Actit.git?rev=1a9acb15b1a3a97e618f89ab442fccb2bc02eb95#1a9acb15b1a3a97e618f89ab442fccb2bc02eb95"
 dependencies = [
- "actautoma 0.1.0 (git+https://github.com/grosjeanbaptiste/actautoma?rev=b576e0dfdc66f3254b09c2bc8192d9a55a0e83f6)",
+ "actautoma",
  "serde",
  "serde_json",
  "thiserror",
@@ -64,7 +55,7 @@ source = "git+ssh://git@github.com/grosjeanbaptiste/actpath.git?rev=145c049dc720
 name = "actrepo"
 version = "0.1.0"
 dependencies = [
- "actautoma 0.1.0 (git+https://github.com/grosjeanbaptiste/actautoma?rev=61e94da50b135fb491bd24329d09f2382bb5eee4)",
+ "actautoma",
  "actdevice",
  "actit",
  "actmake",
