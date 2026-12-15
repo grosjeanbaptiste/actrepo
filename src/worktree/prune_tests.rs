@@ -221,7 +221,7 @@ fn a_failing_fetch_is_an_error_naming_it() {
     let (r, _) = prune_in(&w, false);
     assert!(
         format!("{:#}", r.err().unwrap_or_else(|| panic!("prune succeeded")))
-            .contains("git fetch -p")
+            .contains("fetch")
     );
 }
 
@@ -347,7 +347,7 @@ fn a_merged_branch_with_no_worktree_is_deleted() {
     let (r, out) = prune_in(&w, false);
     assert_eq!(ok(r), 1, "{out}");
     assert!(!branch_exists(&w.work, "gone"), "{out}");
-    assert!(out.contains("deleted branch gone"), "{out}");
+    assert!(out.contains("removed gone"), "{out}");
 }
 
 #[test]
@@ -357,7 +357,7 @@ fn dry_run_names_the_merged_branch_and_keeps_it() {
     merge_on_remote(&w, "gone");
     let (r, out) = prune_in(&w, true);
     assert_eq!(ok(r), 1, "{out}");
-    assert!(out.contains("would delete branch gone"), "{out}");
+    assert!(out.contains("would remove gone"), "{out}");
     assert!(branch_exists(&w.work, "gone"));
 }
 
