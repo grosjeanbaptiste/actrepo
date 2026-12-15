@@ -175,7 +175,8 @@ fn makefile_target(
         verb.to_string(),
     ];
     if !args.is_empty() {
-        all.push(format!("ARGS={}", args.join(" ")));
+        let words: Vec<String> = args.iter().map(|a| recipe_word(a)).collect();
+        all.push(format!("ARGS={}", words.join(" ")));
     }
     if HEAVY_TARGETS.contains(&verb) {
         let mut queued: Vec<String> = ["run", "--medium", "--", "make"].map(String::from).into();
@@ -183,6 +184,17 @@ fn makefile_target(
         return finish(runner.run("actqueue", &queued, None)?);
     }
     finish(runner.run("make", &all, None)?)
+}
+
+/// One argument as make then the recipe's shell read it back as one word: quoted when it holds
+/// anything the shell splits or expands, and `$` doubled for make.
+fn recipe_word(arg: &str) -> String {
+    let plain = !arg.is_empty()
+        && arg.chars().all(|c| c.is_ascii_alphanumeric() || "-_=.,/:@+%".contains(c));
+    if plain {
+        return arg.to_string();
+    }
+    format!("'{}'", arg.replace('\'', r"'\''")).replace('$', "$$")
 }
 
 /// Runs `verb` with `args` in `dir`; usage errors and ignored arguments are said on `err`.
