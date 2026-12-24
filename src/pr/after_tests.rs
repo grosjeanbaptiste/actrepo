@@ -83,7 +83,8 @@ fn world() -> World {
     }
 }
 
-/// Real git; any other program (here `actinstall`) is recorded, never run.
+/// Real git and lsof (actautoma `clean` asks it which worktrees a process uses); any other
+/// program (here `actinstall`) is recorded, never run.
 struct Spy {
     calls: std::cell::RefCell<Vec<String>>,
     fail: bool,
@@ -97,7 +98,7 @@ impl Spy {
 
 impl Exec for Spy {
     fn run(&self, prog: &str, args: &[&str], cwd: Option<&Path>) -> Result<String> {
-        if prog == "git" {
+        if prog == "git" || prog == "lsof" {
             return Process.run(prog, args, cwd);
         }
         self.calls.borrow_mut().push(format!("{prog} {}", args.join(" ")));

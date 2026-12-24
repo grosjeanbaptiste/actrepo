@@ -251,7 +251,7 @@ struct Spy(std::cell::RefCell<Vec<String>>);
 
 impl Exec for Spy {
     fn run(&self, prog: &str, args: &[&str], cwd: Option<&Path>) -> Result<String> {
-        if prog == "git" {
+        if prog == "git" || prog == "lsof" {
             return Process.run(prog, args, cwd);
         }
         self.0.borrow_mut().push(format!("{prog} {}", args.join(" ")));
