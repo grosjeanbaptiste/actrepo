@@ -190,7 +190,9 @@ fn makefile_target(
 /// anything the shell splits or expands, and `$` doubled for make.
 fn recipe_word(arg: &str) -> String {
     let plain = !arg.is_empty()
-        && arg.chars().all(|c| c.is_ascii_alphanumeric() || "-_=.,/:@+%".contains(c));
+        && arg
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-_=.,/:@+%".contains(c));
     if plain {
         return arg.to_string();
     }
